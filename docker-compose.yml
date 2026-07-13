@@ -1,0 +1,236 @@
+services:
+  # ЦОД MOSCOW — Сервер 1
+  moscow-srv1-web1:
+    image: nginx:alpine
+    container_name: moscow-srv1-web1
+    hostname: web1.moscow.local
+    ports:
+      - "8081:80"
+    networks:
+      moscow-net:
+        ipv4_address: 10.0.1.11
+    labels:
+      datacenter: "moscow"
+      server: "server-1"
+      service: "web"
+      description: "Основной веб-сервер"
+
+  moscow-srv1-web2:
+    image: nginx:alpine
+    container_name: moscow-srv1-web2
+    hostname: web2.moscow.local
+    ports:
+      - "8082:80"
+    networks:
+      moscow-net:
+        ipv4_address: 10.0.1.12
+    labels:
+      datacenter: "moscow"
+      server: "server-1"
+      service: "web"
+      description: "Резервный веб-сервер"
+
+  # ЦОД MOSCOW — Сервер 2
+  moscow-srv2-db1:
+    image: postgres:15-alpine
+    container_name: moscow-srv2-db1
+    hostname: db1.moscow.local
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: monitoring123
+      POSTGRES_DB: appdb
+    ports:
+      - "5432:5432"
+    networks:
+      moscow-net:
+        ipv4_address: 10.0.1.21
+    labels:
+      datacenter: "moscow"
+      server: "server-2"
+      service: "database"
+      description: "Основная база данных"
+    volumes:
+      - pgdata1:/var/lib/postgresql/data
+
+  moscow-srv2-db2:
+    image: postgres:15-alpine
+    container_name: moscow-srv2-db2
+    hostname: db2.moscow.local
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: monitoring123
+      POSTGRES_DB: appdb
+    ports:
+      - "5433:5432"
+    networks:
+      moscow-net:
+        ipv4_address: 10.0.1.22
+    labels:
+      datacenter: "moscow"
+      server: "server-2"
+      service: "database"
+      description: "Реплика базы данных"
+    volumes:
+      - pgdata2:/var/lib/postgresql/data
+
+  # ЦОД PITER — Сервер 1
+  piter-srv1-api1:
+    image: python:3.9-alpine
+    container_name: piter-srv1-api1
+    hostname: api1.piter.local
+    command: sh -c "echo '<h1>API-1 Piter</h1>' > index.html && python -m http.server 8000"
+    ports:
+      - "8001:8000"
+    networks:
+      piter-net:
+        ipv4_address: 10.0.2.11
+    labels:
+      datacenter: "piter"
+      server: "server-1"
+      service: "api"
+      description: "API-сервер"
+
+  piter-srv1-api2:
+    image: python:3.9-alpine
+    container_name: piter-srv1-api2
+    hostname: api2.piter.local
+    command: sh -c "echo '<h1>API-2 Piter</h1>' > index.html && python -m http.server 8000"
+    ports:
+      - "8002:8000"
+    networks:
+      piter-net:
+        ipv4_address: 10.0.2.12
+    labels:
+      datacenter: "piter"
+      server: "server-1"
+      service: "api"
+      description: "API-сервер резервный"
+
+  # ЦОД PITER — Сервер 2
+  piter-srv2-worker1:
+    image: alpine:latest
+    container_name: piter-srv2-worker1
+    hostname: worker1.piter.local
+    command: sh -c "apk add curl; while true; do echo 'Worker-1 running'; sleep 30; done"
+    networks:
+      piter-net:
+        ipv4_address: 10.0.2.21
+    labels:
+      datacenter: "piter"
+      server: "server-2"
+      service: "worker"
+      description: "Обработчик задач"
+
+  piter-srv2-worker2:
+    image: alpine:latest
+    container_name: piter-srv2-worker2
+    hostname: worker2.piter.local
+    command: sh -c "apk add curl; while true; do echo 'Worker-2 running'; sleep 30; done"
+    networks:
+      piter-net:
+        ipv4_address: 10.0.2.22
+    labels:
+      datacenter: "piter"
+      server: "server-2"
+      service: "worker"
+      description: "Обработчик задач"
+
+  # МЁРТВЫЙ КОНТЕЙНЕР
+  piter-srv2-dead-worker3:
+    image: alpine:latest
+    container_name: piter-srv2-dead-worker3
+    hostname: worker3.piter.local
+    command: sh -c "echo 'Worker-3 starting...'; exit 1"
+    networks:
+      piter-net:
+        ipv4_address: 10.0.2.23
+    labels:
+      datacenter: "piter"
+      server: "server-2"
+      service: "worker"
+      description: "Упавший воркер (демонстрация алерта)"
+
+  # ГЕНЕРАТОР ТРАФИКА МЕЖДУ КОНТЕЙНЕРАМИ
+  traffic-generator:
+    image: alpine:latest
+    container_name: traffic-generator
+    hostname: traffic-gen.local
+    command: |
+      sh -c "
+        apk add curl netcat-openbsd;
+        echo 'Traffic generator started';
+        
+        # Фоновый процесс 1: постоянно стучится к web-1
+        while true; do
+          curl -s --max-time 2 http://10.0.1.11 > /dev/null 2>&1;
+          sleep 0.3;
+        done &
+        
+        # Фоновый процесс 2: постоянно стучится к web-2
+        while true; do
+          curl -s --max-time 2 http://10.0.1.12 > /dev/null 2>&1;
+          sleep 0.3;
+        done &
+        
+        # Фоновый процесс 3: постоянно стучится к api-1
+        while true; do
+          curl -s --max-time 2 http://10.0.2.11:8000 > /dev/null 2>&1;
+          sleep 0.3;
+        done &
+        
+        # Фоновый процесс 4: постоянно стучится к api-2
+        while true; do
+          curl -s --max-time 2 http://10.0.2.12:8000 > /dev/null 2>&1;
+          sleep 0.3;
+        done &
+        
+        # Фоновый процесс 5: TCP к PostgreSQL
+        while true; do
+          echo 'SELECT 1;' | timeout 3 nc 10.0.1.21 5432 2>/dev/null;
+          sleep 1;
+        done &
+        
+        # Держим контейнер живым
+        while true; do
+          echo '--- Traffic active ---';
+          sleep 5;
+        done
+      "
+    networks:
+      - moscow-net
+      - piter-net
+    depends_on:
+      - moscow-srv1-web1
+      - piter-srv1-api1
+    
+  monitoring-agent:
+    build: ./agent
+    container_name: monitoring-agent
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+    networks:
+      - moscow-net
+      - piter-net
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - AGENT_NAME=central-agent
+      - INTERVAL=10
+
+networks:
+  moscow-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.1.0/24
+  piter-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.2.0/24
+
+volumes:
+  pgdata1:
+  pgdata2:

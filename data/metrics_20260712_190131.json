@@ -1,0 +1,451 @@
+{
+  "timestamp": "2026-07-12T19:01:31.010458",
+  "agent": "central-agent",
+  "summary": {
+    "total": 9,
+    "alive": 8,
+    "dead": 1,
+    "dead_containers": [
+      {
+        "name": "piter-srv2-dead-worker3",
+        "dc": "piter",
+        "server": "server-2",
+        "exit_code": 1
+      }
+    ],
+    "by_datacenter": {
+      "piter": {
+        "total": 5,
+        "alive": 4,
+        "dead": 1
+      },
+      "moscow": {
+        "total": 4,
+        "alive": 4,
+        "dead": 0
+      }
+    },
+    "by_server": {
+      "server-1": {
+        "total": 4,
+        "alive": 4,
+        "dead": 0
+      },
+      "server-2": {
+        "total": 5,
+        "alive": 4,
+        "dead": 1
+      }
+    },
+    "by_service": {
+      "api": 2,
+      "worker": 3,
+      "web": 2,
+      "database": 2
+    }
+  },
+  "containers": [
+    {
+      "id": "181d6ff162c1",
+      "name": "piter-srv1-api1",
+      "image": "python:3.9-alpine",
+      "status": "running",
+      "is_alive": true,
+      "is_dead": false,
+      "datacenter": "piter",
+      "server": "server-1",
+      "service": "api",
+      "description": "API-сервер",
+      "created": "2026-07-11T08:49:34",
+      "started_at": "2026-07-12T18:24:28",
+      "timestamp": "2026-07-12T19:01:10.701986",
+      "networks": {
+        "systemmonitoring_piter-net": {
+          "ip": "10.0.2.11",
+          "gateway": "10.0.2.1",
+          "mac": "4a:9d:20:e3:64:20"
+        }
+      },
+      "ports": [
+        {
+          "container": "8000/tcp",
+          "host": "8001"
+        },
+        {
+          "container": "8000/tcp",
+          "host": "8001"
+        }
+      ],
+      "metrics": {
+        "cpu_percent": 0.4,
+        "memory": {
+          "usage_mb": 20.9,
+          "limit_mb": 15955.2,
+          "percent": 0.1
+        },
+        "network": {
+          "eth0": {
+            "rx_mb": 3.75,
+            "tx_mb": 3.74,
+            "rx_packets": 50233,
+            "tx_packets": 36119
+          }
+        },
+        "pids": 1
+      }
+    },
+    {
+      "id": "f99643f3549b",
+      "name": "piter-srv2-worker1",
+      "image": "alpine:latest",
+      "status": "running",
+      "is_alive": true,
+      "is_dead": false,
+      "datacenter": "piter",
+      "server": "server-2",
+      "service": "worker",
+      "description": "Обработчик задач",
+      "created": "2026-07-11T08:49:34",
+      "started_at": "2026-07-12T18:24:27",
+      "timestamp": "2026-07-12T19:01:11.770858",
+      "networks": {
+        "systemmonitoring_piter-net": {
+          "ip": "10.0.2.21",
+          "gateway": "10.0.2.1",
+          "mac": "32:54:05:d5:49:89"
+        }
+      },
+      "ports": [],
+      "metrics": {
+        "cpu_percent": 0.0,
+        "memory": {
+          "usage_mb": 10.7,
+          "limit_mb": 15955.2,
+          "percent": 0.1
+        },
+        "network": {
+          "eth0": {
+            "rx_mb": 3.05,
+            "tx_mb": 0.13,
+            "rx_packets": 2573,
+            "tx_packets": 1889
+          }
+        },
+        "pids": 2
+      }
+    },
+    {
+      "id": "1c05d7bc4858",
+      "name": "piter-srv2-worker2",
+      "image": "alpine:latest",
+      "status": "running",
+      "is_alive": true,
+      "is_dead": false,
+      "datacenter": "piter",
+      "server": "server-2",
+      "service": "worker",
+      "description": "Обработчик задач",
+      "created": "2026-07-11T08:49:34",
+      "started_at": "2026-07-12T18:24:27",
+      "timestamp": "2026-07-12T19:01:13.781553",
+      "networks": {
+        "systemmonitoring_piter-net": {
+          "ip": "10.0.2.22",
+          "gateway": "10.0.2.1",
+          "mac": "06:ad:e5:f1:68:0d"
+        }
+      },
+      "ports": [],
+      "metrics": {
+        "cpu_percent": 0.0,
+        "memory": {
+          "usage_mb": 3.6,
+          "limit_mb": 15955.2,
+          "percent": 0.0
+        },
+        "network": {
+          "eth0": {
+            "rx_mb": 3.43,
+            "tx_mb": 0.17,
+            "rx_packets": 2896,
+            "tx_packets": 2435
+          }
+        },
+        "pids": 2
+      }
+    },
+    {
+      "id": "3e59ea9b7e4e",
+      "name": "piter-srv1-api2",
+      "image": "python:3.9-alpine",
+      "status": "running",
+      "is_alive": true,
+      "is_dead": false,
+      "datacenter": "piter",
+      "server": "server-1",
+      "service": "api",
+      "description": "API-сервер резервный",
+      "created": "2026-07-11T08:49:34",
+      "started_at": "2026-07-12T18:24:28",
+      "timestamp": "2026-07-12T19:01:15.813614",
+      "networks": {
+        "systemmonitoring_piter-net": {
+          "ip": "10.0.2.12",
+          "gateway": "10.0.2.1",
+          "mac": "ca:f7:98:b7:17:fb"
+        }
+      },
+      "ports": [
+        {
+          "container": "8000/tcp",
+          "host": "8002"
+        },
+        {
+          "container": "8000/tcp",
+          "host": "8002"
+        }
+      ],
+      "metrics": {
+        "cpu_percent": 0.4,
+        "memory": {
+          "usage_mb": 11.9,
+          "limit_mb": 15955.2,
+          "percent": 0.1
+        },
+        "network": {
+          "eth0": {
+            "rx_mb": 3.76,
+            "tx_mb": 3.75,
+            "rx_packets": 50385,
+            "tx_packets": 36229
+          }
+        },
+        "pids": 1
+      }
+    },
+    {
+      "id": "a58d74fcd2d8",
+      "name": "moscow-srv1-web1",
+      "image": "nginx:alpine",
+      "status": "running",
+      "is_alive": true,
+      "is_dead": false,
+      "datacenter": "moscow",
+      "server": "server-1",
+      "service": "web",
+      "description": "Основной веб-сервер",
+      "created": "2026-07-11T08:48:24",
+      "started_at": "2026-07-12T18:24:28",
+      "timestamp": "2026-07-12T19:01:17.831823",
+      "networks": {
+        "systemmonitoring_moscow-net": {
+          "ip": "10.0.1.11",
+          "gateway": "10.0.1.1",
+          "mac": "3e:58:47:43:93:6b"
+        }
+      },
+      "ports": [
+        {
+          "container": "80/tcp",
+          "host": "8081"
+        },
+        {
+          "container": "80/tcp",
+          "host": "8081"
+        }
+      ],
+      "metrics": {
+        "cpu_percent": 0.1,
+        "memory": {
+          "usage_mb": 18.2,
+          "limit_mb": 15955.2,
+          "percent": 0.1
+        },
+        "network": {
+          "eth0": {
+            "rx_mb": 3.74,
+            "tx_mb": 10.13,
+            "rx_packets": 50570,
+            "tx_packets": 36099
+          }
+        },
+        "pids": 13
+      }
+    },
+    {
+      "id": "fabaa86177a9",
+      "name": "moscow-srv1-web2",
+      "image": "nginx:alpine",
+      "status": "running",
+      "is_alive": true,
+      "is_dead": false,
+      "datacenter": "moscow",
+      "server": "server-1",
+      "service": "web",
+      "description": "Резервный веб-сервер",
+      "created": "2026-07-11T08:48:24",
+      "started_at": "2026-07-12T18:24:28",
+      "timestamp": "2026-07-12T19:01:19.845968",
+      "networks": {
+        "systemmonitoring_moscow-net": {
+          "ip": "10.0.1.12",
+          "gateway": "10.0.1.1",
+          "mac": "da:0f:ca:07:28:4b"
+        }
+      },
+      "ports": [
+        {
+          "container": "80/tcp",
+          "host": "8082"
+        },
+        {
+          "container": "80/tcp",
+          "host": "8082"
+        }
+      ],
+      "metrics": {
+        "cpu_percent": 0.1,
+        "memory": {
+          "usage_mb": 10.6,
+          "limit_mb": 15955.2,
+          "percent": 0.1
+        },
+        "network": {
+          "eth0": {
+            "rx_mb": 3.74,
+            "tx_mb": 10.14,
+            "rx_packets": 50619,
+            "tx_packets": 36134
+          }
+        },
+        "pids": 13
+      }
+    },
+    {
+      "id": "3c0ee27bc4e7",
+      "name": "moscow-srv2-db2",
+      "image": "postgres:15-alpine",
+      "status": "running",
+      "is_alive": true,
+      "is_dead": false,
+      "datacenter": "moscow",
+      "server": "server-2",
+      "service": "database",
+      "description": "Реплика базы данных",
+      "created": "2026-07-09T16:34:50",
+      "started_at": "2026-07-12T18:24:28",
+      "timestamp": "2026-07-12T19:01:21.858742",
+      "networks": {
+        "systemmonitoring_moscow-net": {
+          "ip": "10.0.1.22",
+          "gateway": "10.0.1.1",
+          "mac": "1e:9e:12:63:e3:cc"
+        }
+      },
+      "ports": [
+        {
+          "container": "5432/tcp",
+          "host": "5433"
+        },
+        {
+          "container": "5432/tcp",
+          "host": "5433"
+        }
+      ],
+      "metrics": {
+        "cpu_percent": 0.0,
+        "memory": {
+          "usage_mb": 26.1,
+          "limit_mb": 15955.2,
+          "percent": 0.2
+        },
+        "network": {
+          "eth0": {
+            "rx_mb": 0.0,
+            "tx_mb": 0.0,
+            "rx_packets": 33,
+            "tx_packets": 3
+          }
+        },
+        "pids": 6
+      }
+    },
+    {
+      "id": "0ead1a9df3d7",
+      "name": "moscow-srv2-db1",
+      "image": "postgres:15-alpine",
+      "status": "running",
+      "is_alive": true,
+      "is_dead": false,
+      "datacenter": "moscow",
+      "server": "server-2",
+      "service": "database",
+      "description": "Основная база данных",
+      "created": "2026-07-09T16:34:50",
+      "started_at": "2026-07-12T18:24:28",
+      "timestamp": "2026-07-12T19:01:23.867883",
+      "networks": {
+        "systemmonitoring_moscow-net": {
+          "ip": "10.0.1.21",
+          "gateway": "10.0.1.1",
+          "mac": "9e:71:d3:7f:17:87"
+        }
+      },
+      "ports": [
+        {
+          "container": "5432/tcp",
+          "host": "5432"
+        },
+        {
+          "container": "5432/tcp",
+          "host": "5432"
+        }
+      ],
+      "metrics": {
+        "cpu_percent": 0.3,
+        "memory": {
+          "usage_mb": 34.4,
+          "limit_mb": 15955.2,
+          "percent": 0.2
+        },
+        "network": {
+          "eth0": {
+            "rx_mb": 0.59,
+            "tx_mb": 0.57,
+            "rx_packets": 8844,
+            "tx_packets": 8812
+          }
+        },
+        "pids": 6
+      }
+    },
+    {
+      "id": "478c30638507",
+      "name": "piter-srv2-dead-worker3",
+      "image": "alpine:latest",
+      "status": "exited",
+      "is_alive": false,
+      "is_dead": true,
+      "datacenter": "piter",
+      "server": "server-2",
+      "service": "worker",
+      "description": "Упавший воркер (демонстрация алерта)",
+      "created": "2026-07-09T16:34:50",
+      "started_at": "2026-07-12T18:24:27",
+      "timestamp": "2026-07-12T19:01:25.868368",
+      "exit_code": 1,
+      "finished_at": "2026-07-12T18:24:28",
+      "error": "",
+      "networks": {
+        "systemmonitoring_piter-net": {
+          "ip": "",
+          "gateway": "",
+          "mac": ""
+        }
+      },
+      "ports": [],
+      "metrics": null
+    }
+  ],
+  "traffic": []
+}
