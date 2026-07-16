@@ -1,0 +1,208 @@
+# Тестовый стенд — независимый проект. Поднимается/останавливается
+# отдельно от ядра. Единственная связь с ядром — внешняя сеть
+# monitoring-net, которую нужно создать один раз заранее.
+#
+# Настройки каждого сервера (DATACENTER/SERVER/DOCKER_HOST/...) вынесены
+# в agent-envs/*.env — те же файлы по формату, что лягут на реальные
+# серверы при развёртывании (см. agent-envs/PRODUCTION-EXAMPLE.env).
+
+services:
+
+  # ==================== ЦОД MOSCOW / Сервер 1 ====================
+  moscow-srv1-dind:
+    image: docker:25-dind
+    container_name: moscow-srv1-dind
+    privileged: true
+    environment:
+      - DOCKER_TLS_CERTDIR=
+    stop_grace_period: 20s
+    command: ["sh", "-c", "
+      rm -f /var/run/docker/containerd/containerd.pid
+            /var/run/docker/containerd/containerd.sock
+            /var/run/docker/containerd/containerd.sock.ttrpc
+            /var/run/docker/containerd/containerd-debug.sock 2>/dev/null;
+      exec dockerd --host=tcp://0.0.0.0:2375 --host=unix:///var/run/docker.sock --tls=false"]
+    networks:
+      moscow-net:
+        ipv4_address: 10.0.1.10
+
+  moscow-srv1-deploy:
+    image: docker:25-cli
+    container_name: moscow-srv1-deploy
+    depends_on:
+      - moscow-srv1-dind
+    env_file:
+      - ./agent-envs/moscow-server-1.env    # берёт отсюда DOCKER_HOST
+    volumes:
+      - ./servers/moscow-server-1/workload-compose.yml:/workload.yml:ro
+    networks:
+      - moscow-net
+    restart: on-failure
+    entrypoint: ["sh", "-c", "
+      sleep 8 &&
+      apk add --no-cache docker-cli-compose &&
+      docker compose -f /workload.yml -p moscow-srv1 up -d"]
+
+  moscow-srv1-agent:
+    build: ./agent
+    container_name: moscow-srv1-agent
+    depends_on:
+      - moscow-srv1-dind
+    env_file:
+      - ./agent-envs/moscow-server-1.env
+    networks:
+      - moscow-net       # видит свой dind
+      - monitoring-net    # достаёт до ядра
+
+  # ==================== ЦОД MOSCOW / Сервер 2 ====================
+  moscow-srv2-dind:
+    image: docker:25-dind
+    container_name: moscow-srv2-dind
+    privileged: true
+    environment:
+      - DOCKER_TLS_CERTDIR=
+    stop_grace_period: 20s
+    command: ["sh", "-c", "
+      rm -f /var/run/docker/containerd/containerd.pid
+            /var/run/docker/containerd/containerd.sock
+            /var/run/docker/containerd/containerd.sock.ttrpc
+            /var/run/docker/containerd/containerd-debug.sock 2>/dev/null;
+      exec dockerd --host=tcp://0.0.0.0:2375 --host=unix:///var/run/docker.sock --tls=false"]
+    networks:
+      moscow-net:
+        ipv4_address: 10.0.1.20
+
+  moscow-srv2-deploy:
+    image: docker:25-cli
+    container_name: moscow-srv2-deploy
+    depends_on:
+      - moscow-srv2-dind
+    env_file:
+      - ./agent-envs/moscow-server-2.env
+    volumes:
+      - ./servers/moscow-server-2/workload-compose.yml:/workload.yml:ro
+    networks:
+      - moscow-net
+    restart: on-failure
+    entrypoint: ["sh", "-c", "
+      sleep 8 &&
+      apk add --no-cache docker-cli-compose &&
+      docker compose -f /workload.yml -p moscow-srv2 up -d"]
+
+  moscow-srv2-agent:
+    build: ./agent
+    container_name: moscow-srv2-agent
+    depends_on:
+      - moscow-srv2-dind
+    env_file:
+      - ./agent-envs/moscow-server-2.env
+    networks:
+      - moscow-net
+      - monitoring-net
+
+  # ==================== ЦОД PITER / Сервер 1 ====================
+  piter-srv1-dind:
+    image: docker:25-dind
+    container_name: piter-srv1-dind
+    privileged: true
+    environment:
+      - DOCKER_TLS_CERTDIR=
+    stop_grace_period: 20s
+    command: ["sh", "-c", "
+      rm -f /var/run/docker/containerd/containerd.pid
+            /var/run/docker/containerd/containerd.sock
+            /var/run/docker/containerd/containerd.sock.ttrpc
+            /var/run/docker/containerd/containerd-debug.sock 2>/dev/null;
+      exec dockerd --host=tcp://0.0.0.0:2375 --host=unix:///var/run/docker.sock --tls=false"]
+    networks:
+      piter-net:
+        ipv4_address: 10.0.2.10
+
+  piter-srv1-deploy:
+    image: docker:25-cli
+    container_name: piter-srv1-deploy
+    depends_on:
+      - piter-srv1-dind
+    env_file:
+      - ./agent-envs/piter-server-1.env
+    volumes:
+      - ./servers/piter-server-1/workload-compose.yml:/workload.yml:ro
+    networks:
+      - piter-net
+    restart: on-failure
+    entrypoint: ["sh", "-c", "
+      sleep 8 &&
+      apk add --no-cache docker-cli-compose &&
+      docker compose -f /workload.yml -p piter-srv1 up -d"]
+
+  piter-srv1-agent:
+    build: ./agent
+    container_name: piter-srv1-agent
+    depends_on:
+      - piter-srv1-dind
+    env_file:
+      - ./agent-envs/piter-server-1.env
+    networks:
+      - piter-net
+      - monitoring-net
+
+  # ==================== ЦОД PITER / Сервер 2 (с "мёртвым" контейнером) ====================
+  piter-srv2-dind:
+    image: docker:25-dind
+    container_name: piter-srv2-dind
+    privileged: true
+    environment:
+      - DOCKER_TLS_CERTDIR=
+    stop_grace_period: 20s
+    command: ["sh", "-c", "
+      rm -f /var/run/docker/containerd/containerd.pid
+            /var/run/docker/containerd/containerd.sock
+            /var/run/docker/containerd/containerd.sock.ttrpc
+            /var/run/docker/containerd/containerd-debug.sock 2>/dev/null;
+      exec dockerd --host=tcp://0.0.0.0:2375 --host=unix:///var/run/docker.sock --tls=false"]
+    networks:
+      piter-net:
+        ipv4_address: 10.0.2.20
+
+  piter-srv2-deploy:
+    image: docker:25-cli
+    container_name: piter-srv2-deploy
+    depends_on:
+      - piter-srv2-dind
+    env_file:
+      - ./agent-envs/piter-server-2.env
+    volumes:
+      - ./servers/piter-server-2/workload-compose.yml:/workload.yml:ro
+    networks:
+      - piter-net
+    restart: on-failure
+    entrypoint: ["sh", "-c", "
+      sleep 8 &&
+      apk add --no-cache docker-cli-compose &&
+      docker compose -f /workload.yml -p piter-srv2 up -d"]
+
+  piter-srv2-agent:
+    build: ./agent
+    container_name: piter-srv2-agent
+    depends_on:
+      - piter-srv2-dind
+    env_file:
+      - ./agent-envs/piter-server-2.env
+    networks:
+      - piter-net
+      - monitoring-net
+
+networks:
+  moscow-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.1.0/24
+  piter-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.2.0/24
+  monitoring-net:
+    external: true
+

@@ -1,0 +1,9 @@
+services:
+  db1:
+    image: postgres:15-alpine
+    hostname: db1.moscow.local
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: monitoring123
+      POSTGRES_DB: appdb

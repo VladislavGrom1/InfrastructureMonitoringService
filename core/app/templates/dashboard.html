@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мониторинг ИТ-инфраструктуры</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #0f1117; color: #e6e6e6; padding: 20px; }
+h1 { font-size: 22px; margin-bottom: 4px; }
+.subtitle { color: #8b8f9a; font-size: 13px; margin-bottom: 20px; }
+
+.summary { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+.card { background: #171a22; border: 1px solid #262b38; border-radius: 10px; padding: 14px 20px; min-width: 130px; }
+.card .value { font-size: 24px; font-weight: 700; }
+.card .label { font-size: 12px; color: #8b8f9a; }
+.card.green .value { color: #3ecf6a; }
+.card.red .value { color: #ff5c5c; }
+.card.blue .value { color: #5b8cff; }
+
+.panel { background: #171a22; border: 1px solid #262b38; border-radius: 10px; padding: 18px; margin-bottom: 20px; }
+.panel h2 { font-size: 15px; color: #cfd3dc; margin-bottom: 12px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #21262d; }
+th { color: #8b8f9a; font-weight: normal; }
+.status-up { color: #3ecf6a; }
+.status-down { color: #ff5c5c; }
+
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+canvas { max-height: 250px; width: 100% !important; }
+
+.time-btns { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.time-btn { padding: 4px 12px; background: #1f2430; border: 1px solid #3d4457; color: #cfd3dc; border-radius: 4px; cursor: pointer; font-size: 12px; }
+.time-btn.active { border-color: #5b8cff; color: #5b8cff; }
+.zoom-hint { font-size: 11px; color: #6b7280; margin-top: 4px; }
+
+.alerts-list { max-height: 280px; overflow-y: auto; }
+.alert-item { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; font-size: 13px; }
+.alert-item.die, .alert-item.oom, .alert-item.kill { background: #33191c; color: #ff8484; }
+.alert-item.stop { background: #2b2410; color: #f0c674; }
+.alert-item.start, .alert-item.restart { background: #1a2b22; color: #3ecf6a; }
+.alert-item.health_status { background: #1a1f2b; color: #8b8f9a; }
+.alert-time { color: #8b8f9a; font-size: 11px; white-space: nowrap; }
+
+.empty { color: #6b7280; font-size: 13px; padding: 10px 0; }
+</style>
+</head>
+<body>
+
+<h1>🖥️ Мониторинг ИТ-инфраструктуры</h1>
+<div class="subtitle">Автообновление каждые 5 секунд</div>
+
+<!-- СВОДКА -->
+<div class="summary" id="summary"></div>
+
+<!-- ТАБЛИЦА КОНТЕЙНЕРОВ -->
+<div class="panel">
+    <h2>Контейнеры</h2>
+    <table id="containers-table">
+        <tr><th>Имя</th><th>ЦОД</th><th>Сервер</th><th>CPU</th><th>RAM</th><th>RX</th><th>TX</th><th>Статус</th></tr>
+    </table>
+</div>
+
+<!-- ГРАФИКИ -->
+<div class="panel">
+    <h2 id="chart-title">Графики — выберите контейнер выше</h2>
+    <div class="time-btns">
+        <button class="time-btn" onclick="setMinutes(5)">5 мин</button>
+        <button class="time-btn" onclick="setMinutes(15)">15 мин</button>
+        <button class="time-btn active" onclick="setMinutes(30)">30 мин</button>
+        <button class="time-btn" onclick="setMinutes(60)">1 час</button>
+        <button class="time-btn" onclick="setMinutes(180)">3 часа</button>
+    </div>
+    <div class="zoom-hint">Кликните на строку контейнера в таблице, чтобы посмотреть его графики</div>
+    <div class="charts-row">
+        <div><canvas id="cpuChart"></canvas></div>
+        <div><canvas id="ramChart"></canvas></div>
+    </div>
+    <div class="charts-row">
+        <div><canvas id="netChart"></canvas></div>
+    </div>
+</div>
+
+<!-- СОБЫТИЯ -->
+<div class="panel">
+    <h2>События жизненного цикла</h2>
+    <div id="events" class="alerts-list"></div>
+</div>
+
+<script>
+let selectedContainer = null;
+let historyMinutes = 30;
+let cpuChart, ramChart, netChart;
+
+function makeChart(ctx, label, color) {
+    return new Chart(ctx, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label, data: [], borderColor: color, backgroundColor: color + '33', tension: 0.3, pointRadius: 0 }] },
+        options: {
+            responsive: true, maintainAspectRatio: false, animation: false,
+            scales: {
+                y: { beginAtZero: true, ticks: { color: '#8b8f9a' }, grid: { color: '#262b38' } },
+                x: { ticks: { color: '#8b8f9a', maxTicksLimit: 8, maxRotation: 45 }, grid: { color: '#1f2430' } }
+            },
+            plugins: { legend: { labels: { color: '#cfd3dc' } } }
+        }
+    });
+}
+
+function initCharts() {
+    cpuChart = makeChart(document.getElementById('cpuChart'), 'CPU %', '#5b8cff');
+    ramChart = makeChart(document.getElementById('ramChart'), 'RAM %', '#3ecf6a');
+    netChart = makeChart(document.getElementById('netChart'), 'RX MB', '#ffb877');
+    // Добавляем TX dataset
+    netChart.data.datasets.push({ label: 'TX MB', data: [], borderColor: '#ff8484', backgroundColor: '#ff848433', tension: 0.3, pointRadius: 0 });
+}
+
+async function loadSummary() {
+    const res = await fetch('/api/containers');
+    const containers = await res.json();
+    const alive = containers.filter(c => c.is_alive).length;
+    const dead = containers.length - alive;
+    const dcs = [...new Set(containers.map(c => c.datacenter))];
+    
+    document.getElementById('summary').innerHTML = `
+        <div class="card blue"><div class="value">${containers.length}</div><div class="label">Всего контейнеров</div></div>
+        <div class="card green"><div class="value">${alive}</div><div class="label">Живых</div></div>
+        <div class="card red"><div class="value">${dead}</div><div class="label">Мёртвых</div></div>
+        <div class="card blue"><div class="value">${dcs.length}</div><div class="label">ЦОДов</div></div>
+        ${dcs.map(dc => `<div class="card blue"><div class="value">${containers.filter(c => c.datacenter === dc).length}</div><div class="label">${dc.toUpperCase()}</div></div>`).join('')}
+    `;
+}
+
+async function loadContainers() {
+    const res = await fetch('/api/containers');
+    const containers = await res.json();
+    const tbody = document.getElementById('containers-table');
+    
+    tbody.innerHTML = '<tr><th>Имя</th><th>ЦОД</th><th>Сервер</th><th>CPU</th><th>RAM</th><th>RX</th><th>TX</th><th>Статус</th></tr>' +
+        containers.map(c => {
+            const cpuColor = c.cpu_percent > 90 ? '#ff5c5c' : c.cpu_percent > 70 ? '#ffb877' : '#3ecf6a';
+            const ramColor = c.memory_percent > 90 ? '#ff5c5c' : c.memory_percent > 70 ? '#ffb877' : '#3ecf6a';
+            const sel = c.name === selectedContainer ? 'style="background:#1f2430"' : '';
+            return `
+            <tr ${sel} onclick="selectContainer('${c.datacenter}', '${c.server}', '${c.name}')" style="cursor:pointer">
+                <td>${c.name}</td>
+                <td>${c.datacenter.toUpperCase()}</td>
+                <td>${c.server}</td>
+                <td style="color:${cpuColor}">${c.cpu_percent ?? '—'}%</td>
+                <td style="color:${ramColor}">${c.memory_percent ?? '—'}%</td>
+                <td>${c.network_rx_mb?.toFixed(1) ?? '—'}</td>
+                <td>${c.network_tx_mb?.toFixed(1) ?? '—'}</td>
+                <td class="${c.is_alive ? 'status-up' : 'status-down'}">${c.is_alive ? '▲' : '▼'}</td>
+            </tr>`;
+        }).join('');
+}
+
+function selectContainer(dc, server, name) {
+    selectedContainer = name;
+    loadContainers();
+    loadHistory(dc, server, name);
+}
+
+function setMinutes(minutes) {
+    historyMinutes = minutes;
+    document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.time-btn[onclick="setMinutes(${minutes})"]`)?.classList.add('active');
+    if (selectedContainer) {
+        const dc = document.querySelector('tr[style]')?.cells[1]?.textContent?.toLowerCase();
+        const server = document.querySelector('tr[style]')?.cells[2]?.textContent;
+        if (dc && server) loadHistory(dc, server, selectedContainer);
+    }
+}
+
+async function loadHistory(dc, server, name) {
+    document.getElementById('chart-title').innerText = `Графики — ${name} (за ${historyMinutes} мин)`;
+    const res = await fetch(`/api/metrics/${dc}/${server}/${name}?minutes=${historyMinutes}`);
+    const data = await res.json();
+    
+    const labels = data.map(d => d.timestamp?.substring(11, 19) || '');
+    
+    // CPU
+    cpuChart.data.labels = labels;
+    cpuChart.data.datasets[0].data = data.map(d => d.cpu_percent);
+    cpuChart.update();
+    
+    // RAM
+    ramChart.data.labels = labels;
+    ramChart.data.datasets[0].data = data.map(d => d.memory_percent);
+    ramChart.update();
+    
+    // Network
+    const rxValues = data.map(d => d.network_rx_mb || 0);
+    const txValues = data.map(d => d.network_tx_mb || 0);
+    const maxVal = Math.max(...rxValues, ...txValues, 1);
+    netChart.options.scales.y.max = Math.ceil(maxVal * 1.5) || 5;
+    netChart.data.labels = labels;
+    netChart.data.datasets[0].data = rxValues;
+    netChart.data.datasets[1].data = txValues;
+    netChart.update();
+}
+
+async function loadEvents() {
+    const res = await fetch('/api/events?limit=40');
+    const events = await res.json();
+    const el = document.getElementById('events');
+    if (events.length === 0) {
+        el.innerHTML = '<div class="empty">Событий пока нет</div>';
+        return;
+    }
+    el.innerHTML = events.map(e => `
+        <div class="alert-item ${e.type}">
+            <span>[${e.datacenter}/${e.server}] <b>${e.container}</b>: ${e.type}${e.exit_code !== null ? ' (exit ' + e.exit_code + ')' : ''}</span>
+            <span class="alert-time">${e.timestamp?.substring(0, 19) || ''}</span>
+        </div>`).join('');
+}
+
+async function refreshAll() {
+    await loadSummary();
+    await loadContainers();
+    await loadEvents();
+}
+
+initCharts();
+refreshAll();
+setInterval(refreshAll, 5000);
+</script>
+
+</body>
+</html>

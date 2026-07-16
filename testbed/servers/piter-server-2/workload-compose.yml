@@ -1,0 +1,14 @@
+services:
+  worker1:
+    image: alpine:latest
+    hostname: worker1.piter.local
+    restart: unless-stopped
+    command: sh -c "while true; do echo 'Worker-1 running'; sleep 30; done"
+
+  # Специально без restart-политики — этот контейнер должен оставаться
+  # мёртвым для демонстрации алерта "контейнер недоступен", а не
+  # бесконечно перезапускаться по кругу.
+  dead-worker2:
+    image: alpine:latest
+    hostname: worker2.piter.local
+    command: sh -c "echo 'Worker-2 starting...'; exit 1"
