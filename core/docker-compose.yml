@@ -1,12 +1,16 @@
+# Ядро — отдельный, самостоятельный проект.
+# Поднимается один раз, независимо от того, сколько тестовых ЦОД
+# запущено/остановлено рядом. Связь с ЦОД идёт только через
+# внешнюю сеть monitoring-net (создаётся заранее, см. README).
 
 services:
   core:
     build: ./app
     container_name: monitoring-core
     ports:
-      - "${PORT:-5000}:5000"   
+      - "${PORT:-5000}:5000"   # доступно с хоста для curl/проверки
     volumes:
-      - ./data:/app/data        
+      - ./data:/app/data        # здесь лежит monitoring.db (SQLite)
     environment:
       - RETENTION_DAYS=${RETENTION_DAYS:-7}
     networks:
@@ -14,4 +18,4 @@ services:
 
 networks:
   monitoring-net:
-    external: true         
+    external: true          # сеть НЕ создаётся этим файлом — она общая

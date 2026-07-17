@@ -10,14 +10,18 @@
 from collections import deque
 from datetime import datetime
 
-from flask import Flask, request, jsonify
-from flask import render_template
+from flask import Flask, request, jsonify, render_template
 
 import db
 
 db.init_db()
 
-app = Flask(__name__)
+app = Flask(
+    __name__,
+    static_folder='static',
+    static_url_path='/static',
+    template_folder='static'
+)
 
 recent = deque(maxlen=20)
 
@@ -72,6 +76,11 @@ def api_events():
     return jsonify(db.get_recent_events(limit))
 
 
+@app.route("/", methods=["GET"])
+def dashboard():
+    return render_template("dashboard.html")
+
+
 @app.route("/health", methods=["GET"])
 def health():
     return jsonify({"status": "alive"})
@@ -89,14 +98,29 @@ def api_containers():
     return jsonify(db.get_latest_containers())
 
 
+@app.route("/api/alerts", methods=["GET"])
+def api_alerts():
+    return jsonify(db.get_active_alerts())
+
+
 @app.route("/api/metrics/<datacenter>/<server>/<name>", methods=["GET"])
 def api_metrics_history(datacenter, server, name):
     minutes = int(request.args.get("minutes", 30))
     return jsonify(db.get_history(datacenter, server, name, minutes))
 
-@app.route("/")
-def dashboard():
-    return render_template("dashboard.html")
+
+@app.route("/api/hosts", methods=["GET"])
+def api_hosts():
+    """Последнее известное состояние каждого сервера (CPU/память/диск хоста) —
+    отдельно от api/containers, т.к. это метрики самой машины, а не контейнеров."""
+    return jsonify(db.get_latest_hosts())
+
+
+@app.route("/api/host-metrics/<datacenter>/<server>", methods=["GET"])
+def api_host_metrics_history(datacenter, server):
+    minutes = int(request.args.get("minutes", 30))
+    return jsonify(db.get_host_history(datacenter, server, minutes))
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)

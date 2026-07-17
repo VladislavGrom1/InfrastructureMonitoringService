@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мониторинг ИТ-инфраструктуры</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+    <header>
+        <h1>🖥️ Мониторинг ИТ-инфраструктуры</h1>
+        <div class="subtitle">Автообновление каждые 5 секунд</div>
+    </header>
+
+    <!-- СВОДКА ПО ВСЕЙ СИСТЕМЕ -->
+    <section class="summary" id="summary"></section>
+
+    <!-- АЛЕРТЫ -->
+    <section class="panel alerts-panel">
+        <h2>⚠️ Активные алерты</h2>
+        <div id="alerts" class="alerts-list"></div>
+    </section>
+
+    <!-- ОСНОВНАЯ СЕТКА: ДАШБОРД + ГРАФИКИ -->
+    <div class="dashboard-grid">
+        <!-- ЛЕВАЯ КОЛОНКА: ИЕРАРХИЯ ЦОДОВ И СЕРВЕРОВ -->
+        <aside class="infrastructure-panel">
+            <h2>Инфраструктура</h2>
+            <div id="infrastructure-tree" class="tree-container">
+                <div class="loading">Загрузка данных...</div>
+            </div>
+        </aside>
+
+        <!-- ПРАВАЯ КОЛОНКА: ГРАФИКИ И ТАБЛИЦА КОНТЕЙНЕРОВ -->
+        <main class="details-panel">
+            <!-- БЛОК ГРАФИКОВ -->
+            <div class="panel charts-panel">
+                <div class="chart-header">
+                    <h2 id="chart-title">Выберите сервер или контейнер</h2>
+                    <div class="time-btns" id="time-buttons">
+                        <button class="time-btn" data-minutes="5">5 мин</button>
+                        <button class="time-btn" data-minutes="15">15 мин</button>
+                        <button class="time-btn active" data-minutes="30">30 мин</button>
+                        <button class="time-btn" data-minutes="60">1 час</button>
+                        <button class="time-btn" data-minutes="180">3 часа</button>
+                    </div>
+                </div>
+                <div class="charts-row">
+                    <div class="chart-wrapper"><canvas id="cpuChart"></canvas></div>
+                    <div class="chart-wrapper"><canvas id="ramChart"></canvas></div>
+                </div>
+                <div class="charts-row">
+                    <div class="chart-wrapper"><canvas id="netChart"></canvas></div>
+                    <div class="chart-wrapper"><canvas id="diskChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- ТАБЛИЦА КОНТЕЙНЕРОВ -->
+            <div class="panel containers-panel">
+                <h2 id="containers-title">Контейнеры</h2>
+                <div id="containers-wrapper">
+                    <table id="containers-table">
+                        <thead>
+                            <tr><th>Имя</th><th>CPU</th><th>RAM</th><th>RX</th><th>TX</th><th>Статус</th></tr>
+                        </thead>
+                        <tbody id="containers-body">
+                            <tr><td colspan="6" class="empty">Выберите сервер для просмотра контейнеров</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- СОБЫТИЯ ЖИЗНЕННОГО ЦИКЛА -->
+    <section class="panel events-panel">
+        <h2>📋 События жизненного цикла</h2>
+        <div id="events" class="alerts-list"></div>
+    </section>
+
+    <script type="module" src="/static/js/charts.js"></script>
+    <script type="module" src="/static/js/dashboard.js"></script>
+</body>
+</html>

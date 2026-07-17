@@ -17,7 +17,8 @@ services:
       - DOCKER_TLS_CERTDIR=
     stop_grace_period: 20s
     command: ["sh", "-c", "
-      rm -f /var/run/docker/containerd/containerd.pid
+      rm -f /var/run/docker.pid
+            /var/run/docker/containerd/containerd.pid
             /var/run/docker/containerd/containerd.sock
             /var/run/docker/containerd/containerd.sock.ttrpc
             /var/run/docker/containerd/containerd-debug.sock 2>/dev/null;
@@ -63,7 +64,8 @@ services:
       - DOCKER_TLS_CERTDIR=
     stop_grace_period: 20s
     command: ["sh", "-c", "
-      rm -f /var/run/docker/containerd/containerd.pid
+      rm -f /var/run/docker.pid
+            /var/run/docker/containerd/containerd.pid
             /var/run/docker/containerd/containerd.sock
             /var/run/docker/containerd/containerd.sock.ttrpc
             /var/run/docker/containerd/containerd-debug.sock 2>/dev/null;
@@ -109,7 +111,8 @@ services:
       - DOCKER_TLS_CERTDIR=
     stop_grace_period: 20s
     command: ["sh", "-c", "
-      rm -f /var/run/docker/containerd/containerd.pid
+      rm -f /var/run/docker.pid
+            /var/run/docker/containerd/containerd.pid
             /var/run/docker/containerd/containerd.sock
             /var/run/docker/containerd/containerd.sock.ttrpc
             /var/run/docker/containerd/containerd-debug.sock 2>/dev/null;
@@ -155,7 +158,8 @@ services:
       - DOCKER_TLS_CERTDIR=
     stop_grace_period: 20s
     command: ["sh", "-c", "
-      rm -f /var/run/docker/containerd/containerd.pid
+      rm -f /var/run/docker.pid
+            /var/run/docker/containerd/containerd.pid
             /var/run/docker/containerd/containerd.sock
             /var/run/docker/containerd/containerd.sock.ttrpc
             /var/run/docker/containerd/containerd-debug.sock 2>/dev/null;

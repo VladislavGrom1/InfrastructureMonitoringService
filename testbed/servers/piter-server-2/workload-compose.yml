@@ -12,3 +12,15 @@ services:
     image: alpine:latest
     hostname: worker2.piter.local
     command: sh -c "echo 'Worker-2 starting...'; exit 1"
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
