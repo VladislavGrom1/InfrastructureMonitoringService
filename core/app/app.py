@@ -95,7 +95,7 @@ def debug_last():
 @app.route("/api/containers", methods=["GET"])
 def api_containers():
     """Последнее известное состояние каждого контейнера — уже из БД."""
-    return jsonify(db.get_latest_containers())
+    return jsonify(db.get_latest_units())
 
 
 @app.route("/api/alerts", methods=["GET"])

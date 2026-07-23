@@ -3,81 +3,128 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мониторинг ИТ-инфраструктуры</title>
-    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <title>Мониторинг инфраструктуры</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/dashboard.css?v=3">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
-    <header>
-        <h1>🖥️ Мониторинг ИТ-инфраструктуры</h1>
-        <div class="subtitle">Автообновление каждые 5 секунд</div>
+
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark">NOC</span>
+            <h1>Мониторинг инфраструктуры</h1>
+        </div>
+        <div class="topbar-meta">
+            <span class="live-indicator" id="live-indicator">
+                <span class="live-dot"></span>
+                <span id="live-text">live</span>
+            </span>
+            <span id="last-update">обновление —</span>
+        </div>
     </header>
 
-    <!-- СВОДКА ПО ВСЕЙ СИСТЕМЕ -->
-    <section class="summary" id="summary"></section>
+    <!-- КЛЮЧЕВЫЕ ПОКАЗАТЕЛИ -->
+    <section class="kpi-strip" id="kpi-strip"></section>
+
+    <!-- НОВЫЕ СВОДНЫЕ ДАШБОРДЫ ПО ВСЕМУ ФЛОТУ -->
+    <section class="overview-grid">
+        <div class="overview-card">
+            <div class="panel-title">Статус юнитов</div>
+            <div class="mini-chart-wrap">
+                <canvas id="statusDonut"></canvas>
+                <div class="donut-center">
+                    <div class="donut-value" id="donut-total">0</div>
+                    <div class="donut-label">всего</div>
+                </div>
+            </div>
+            <div class="legend-row" id="status-legend"></div>
+        </div>
+
+        <div class="overview-card">
+            <div class="panel-title">Нагрузка по ЦОД</div>
+            <div class="mini-chart-wrap">
+                <canvas id="dcLoadChart"></canvas>
+            </div>
+        </div>
+
+        <div class="overview-card">
+            <div class="panel-title">Топ по CPU</div>
+            <div class="rank-list" id="top-cpu-list"></div>
+        </div>
+
+        <div class="overview-card">
+            <div class="panel-title">Топ по памяти (серверы)</div>
+            <div class="rank-list" id="top-mem-list"></div>
+        </div>
+    </section>
+
+    <section class="overview-grid" style="grid-template-columns: 1.6fr 1fr;">
+        <div class="overview-card">
+            <div class="panel-title">Диск по серверам</div>
+            <div class="gauge-list" id="disk-gauges"></div>
+        </div>
+        <div class="overview-card">
+            <div class="panel-title">Источники метрик</div>
+            <div class="rank-list" id="sources-list"></div>
+        </div>
+    </section>
 
     <!-- АЛЕРТЫ -->
-    <section class="panel alerts-panel">
-        <h2>⚠️ Активные алерты</h2>
+    <section class="panel">
+        <div class="panel-head">
+            <span class="panel-title">Активные алерты <span class="count-pill" id="alerts-count">0</span></span>
+        </div>
         <div id="alerts" class="alerts-list"></div>
     </section>
 
-    <!-- ОСНОВНАЯ СЕТКА: ДАШБОРД + ГРАФИКИ -->
-    <div class="dashboard-grid">
-        <!-- ЛЕВАЯ КОЛОНКА: ИЕРАРХИЯ ЦОДОВ И СЕРВЕРОВ -->
-        <aside class="infrastructure-panel">
-            <h2>Инфраструктура</h2>
-            <div id="infrastructure-tree" class="tree-container">
-                <div class="loading">Загрузка данных...</div>
+    <!-- ИНФРАСТРУКТУРА + ДЕТАЛЬНЫЕ ГРАФИКИ -->
+    <div class="main-grid">
+        <aside class="panel rail-panel">
+            <div class="panel-head">
+                <span class="panel-title">Инфраструктура</span>
+            </div>
+            <div id="infrastructure-tree" class="rail">
+                <div class="loading-state">Загрузка данных…</div>
             </div>
         </aside>
 
-        <!-- ПРАВАЯ КОЛОНКА: ГРАФИКИ И ТАБЛИЦА КОНТЕЙНЕРОВ -->
-        <main class="details-panel">
-            <!-- БЛОК ГРАФИКОВ -->
-            <div class="panel charts-panel">
-                <div class="chart-header">
-                    <h2 id="chart-title">Выберите сервер или контейнер</h2>
-                    <div class="time-btns" id="time-buttons">
-                        <button class="time-btn" data-minutes="5">5 мин</button>
-                        <button class="time-btn" data-minutes="15">15 мин</button>
-                        <button class="time-btn active" data-minutes="30">30 мин</button>
-                        <button class="time-btn" data-minutes="60">1 час</button>
-                        <button class="time-btn" data-minutes="180">3 часа</button>
-                    </div>
+        <main class="panel detail-panel">
+            <div class="detail-head">
+                <div class="detail-heading">
+                    <div class="detail-title" id="detail-title">Выберите сервер или юнит</div>
+                    <div class="detail-breadcrumb" id="detail-breadcrumb"></div>
                 </div>
-                <div class="charts-row">
-                    <div class="chart-wrapper"><canvas id="cpuChart"></canvas></div>
-                    <div class="chart-wrapper"><canvas id="ramChart"></canvas></div>
-                </div>
-                <div class="charts-row">
-                    <div class="chart-wrapper"><canvas id="netChart"></canvas></div>
-                    <div class="chart-wrapper"><canvas id="diskChart"></canvas></div>
+                <div class="time-range" id="time-buttons">
+                    <button class="time-btn" data-minutes="5">5 мин</button>
+                    <button class="time-btn" data-minutes="15">15 мин</button>
+                    <button class="time-btn active" data-minutes="30">30 мин</button>
+                    <button class="time-btn" data-minutes="60">1 час</button>
+                    <button class="time-btn" data-minutes="180">3 часа</button>
+                    <button class="time-btn" data-minutes="0">за всё время</button>
                 </div>
             </div>
-
-            <!-- ТАБЛИЦА КОНТЕЙНЕРОВ -->
-            <div class="panel containers-panel">
-                <h2 id="containers-title">Контейнеры</h2>
-                <div id="containers-wrapper">
-                    <table id="containers-table">
-                        <thead>
-                            <tr><th>Имя</th><th>CPU</th><th>RAM</th><th>RX</th><th>TX</th><th>Статус</th></tr>
-                        </thead>
-                        <tbody id="containers-body">
-                            <tr><td colspan="6" class="empty">Выберите сервер для просмотра контейнеров</td></tr>
-                        </tbody>
-                    </table>
+            <div class="detail-tags" id="detail-tags"></div>
+            <div id="detail-body">
+                <div class="detail-placeholder">
+                    <div class="big">Ничего не выбрано</div>
+                    <div class="small">Выберите сервер или юнит слева, чтобы увидеть графики</div>
                 </div>
             </div>
         </main>
     </div>
 
     <!-- СОБЫТИЯ ЖИЗНЕННОГО ЦИКЛА -->
-    <section class="panel events-panel">
-        <h2>📋 События жизненного цикла</h2>
-        <div id="events" class="alerts-list"></div>
+    <section class="panel">
+        <div class="panel-head">
+            <span class="panel-title">События жизненного цикла</span>
+        </div>
+        <div id="events" class="events-list"></div>
     </section>
+
+    <div class="footer-note">автообновление каждые 5 секунд</div>
 
     <script type="module" src="/static/js/charts.js"></script>
     <script type="module" src="/static/js/dashboard.js"></script>

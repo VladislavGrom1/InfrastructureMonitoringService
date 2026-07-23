@@ -1,0 +1,13 @@
+[Unit]
+Description=Demo-нагрузка тестового bare-metal-server (nginx/traffic-gen/load-gen)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/start-demo-workloads.sh
+ExecStop=/usr/bin/docker rm -f web1 web2 traffic-gen load-gen
+
+[Install]
+WantedBy=multi-user.target

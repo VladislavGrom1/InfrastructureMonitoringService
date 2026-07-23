@@ -3,8 +3,10 @@
 # monitoring-net, которую нужно создать один раз заранее.
 #
 # Настройки каждого сервера (DATACENTER/SERVER/DOCKER_HOST/...) вынесены
-# в agent-envs/*.env — те же файлы по формату, что лягут на реальные
-# серверы при развёртывании (см. agent-envs/PRODUCTION-EXAMPLE.env).
+# в ./agent-envs/*.env — это фикстуры ИМЕННО тестового стенда (в них зашит
+# DOCKER_HOST на dind, который существует только здесь), поэтому лежат
+# рядом с ним, а не в agent/envs/. Шаблон для реального сервера ЦОД —
+# ../agent/envs/PRODUCTION-EXAMPLE.env.
 
 services:
 
@@ -45,7 +47,7 @@ services:
       docker compose -f /workload.yml -p moscow-srv1 up -d"]
 
   moscow-srv1-agent:
-    build: ./agent
+    build: ../agent
     container_name: moscow-srv1-agent
     depends_on:
       - moscow-srv1-dind
@@ -92,7 +94,7 @@ services:
       docker compose -f /workload.yml -p moscow-srv2 up -d"]
 
   moscow-srv2-agent:
-    build: ./agent
+    build: ../agent
     container_name: moscow-srv2-agent
     depends_on:
       - moscow-srv2-dind
@@ -139,7 +141,7 @@ services:
       docker compose -f /workload.yml -p piter-srv1 up -d"]
 
   piter-srv1-agent:
-    build: ./agent
+    build: ../agent
     container_name: piter-srv1-agent
     depends_on:
       - piter-srv1-dind
@@ -186,7 +188,7 @@ services:
       docker compose -f /workload.yml -p piter-srv2 up -d"]
 
   piter-srv2-agent:
-    build: ./agent
+    build: ../agent
     container_name: piter-srv2-agent
     depends_on:
       - piter-srv2-dind
@@ -209,4 +211,3 @@ networks:
         - subnet: 10.0.2.0/24
   monitoring-net:
     external: true
-

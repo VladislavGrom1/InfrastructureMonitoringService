@@ -1,0 +1,32 @@
+# Дополнительный тестовый "сервер" — проверяет именно путь БИНАРНИК +
+# systemd (см. ../../agent/packaging/README.md), а не Docker-контейнер с
+# агентом, как остальной test-stand. Поднимается и останавливается
+# независимо от ../docker-compose.yml.
+#
+# Требует privileged + доступ к cgroup, потому что внутри этого контейнера
+# работает свой systemd (PID 1) и свой Docker Engine — как и dind в
+# остальном test-stand, только с systemd поверх.
+#
+# Собрать: sh build.sh (компилирует бинарник и собирает образ)
+# Поднять:  docker compose up -d
+# Сеть monitoring-net должна быть создана заранее (см. корневой README).
+
+services:
+  bare-metal-server:
+    build: .
+    container_name: bare-metal-server
+    hostname: bare-metal-server
+    privileged: true
+    cgroup: host
+    tmpfs:
+      - /run
+      - /run/lock
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    networks:
+      - monitoring-net
+    restart: unless-stopped
+
+networks:
+  monitoring-net:
+    external: true

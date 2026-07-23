@@ -1,0 +1,42 @@
+services:
+  db1:
+    image: postgres:15-alpine
+    hostname: db1.moscow.local
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: monitoring123
+      POSTGRES_DB: appdb
+
+  # Генератор переменной CPU/диск-нагрузки — см. комментарий в
+  # moscow-server-1/workload-compose.yml.
+  load-gen:
+    image: alpine:latest
+    restart: unless-stopped
+    command: sh -c "
+      apk add --no-cache stress-ng bc >/dev/null 2>&1;
+      i=0;
+      while true; do
+        load=$(echo \"50 + 40 * s($i * 0.26)\" | bc -l | cut -d. -f1);
+        [ -z \"$load\" ] && load=50;
+        [ \"$load\" -lt 5 ] 2>/dev/null && load=5;
+        [ \"$load\" -gt 95 ] 2>/dev/null && load=95;
+        stress-ng --cpu 1 --cpu-load \"$load\" --timeout 6s >/dev/null 2>&1;
+        size=$(( (i % 5 + 1) * 20 ));
+        dd if=/dev/zero of=/tmp/loadfile bs=1M count=$size >/dev/null 2>&1;
+        sleep 4;
+        rm -f /tmp/loadfile;
+        i=$((i+1));
+      done"
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro

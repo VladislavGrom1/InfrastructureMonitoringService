@@ -1,0 +1,21 @@
+[Unit]
+Description=Monitoring Agent
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# EnvironmentFile работает 1-в-1 с тем же .env, что уже используется в
+# agent/envs/*.env — переменные читаются кодом одинаково через os.getenv(),
+# не важно, пришли они через docker-compose env_file или через systemd.
+EnvironmentFile=/etc/monitoring-agent/agent.env
+ExecStart=/usr/local/bin/monitoring-agent
+Restart=always
+RestartSec=5
+
+# Не обязательно, но полезно: агент почти ничего не делает, кроме сети и
+# чтения Docker API — можно смело ограничить лишние права.
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
