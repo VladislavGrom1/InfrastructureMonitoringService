@@ -10,7 +10,7 @@
 
 services:
 
-  # ==================== ЦОД MOSCOW / Сервер 1 ====================
+  # ЦОД MOSCOW / Сервер 1
   moscow-srv1-dind:
     image: docker:25-dind
     container_name: moscow-srv1-dind
@@ -35,7 +35,7 @@ services:
     depends_on:
       - moscow-srv1-dind
     env_file:
-      - ./agent-envs/moscow-server-1.env    # берёт отсюда DOCKER_HOST
+      - ./agent-envs/moscow-server-1.env
     volumes:
       - ./servers/moscow-server-1/workload-compose.yml:/workload.yml:ro
     networks:
@@ -54,10 +54,10 @@ services:
     env_file:
       - ./agent-envs/moscow-server-1.env
     networks:
-      - moscow-net       # видит свой dind
-      - monitoring-net    # достаёт до ядра
+      - moscow-net      
+      - monitoring-net    
 
-  # ==================== ЦОД MOSCOW / Сервер 2 ====================
+  # ЦОД MOSCOW / Сервер 2
   moscow-srv2-dind:
     image: docker:25-dind
     container_name: moscow-srv2-dind
@@ -104,7 +104,7 @@ services:
       - moscow-net
       - monitoring-net
 
-  # ==================== ЦОД PITER / Сервер 1 ====================
+  # ЦОД PITER / Сервер 1
   piter-srv1-dind:
     image: docker:25-dind
     container_name: piter-srv1-dind
@@ -151,7 +151,7 @@ services:
       - piter-net
       - monitoring-net
 
-  # ==================== ЦОД PITER / Сервер 2 (с "мёртвым" контейнером) ====================
+  # ЦОД PITER / Сервер 2 (с "мёртвым" контейнером)
   piter-srv2-dind:
     image: docker:25-dind
     container_name: piter-srv2-dind

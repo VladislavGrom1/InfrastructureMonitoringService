@@ -42,8 +42,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
 
 const fmtTime = (ts) => (ts || '').substring(0, 19).replace('T', ' ');
 
-// ===== ЗАГРУЗКА ДАННЫХ =====
-
 async function fetchData(url) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -93,8 +91,6 @@ function setLive(ok) {
     }
 }
 
-// ===== KPI-СТРОКА =====
-
 function renderKpiStrip(containers, hosts, alerts) {
     containers = containers || [];
     hosts = hosts || [];
@@ -126,8 +122,6 @@ function renderKpiStrip(containers, hosts, alerts) {
         </div>
     `).join('');
 }
-
-// ===== ОБЗОРНЫЕ ДАШБОРДЫ ФЛОТА =====
 
 function renderStatusDonut(containers) {
     containers = containers || [];
@@ -182,11 +176,6 @@ function renderTopConsumers(containers, hosts) {
     const byCpu = [...live].sort((a, b) => (b.cpu_percent || 0) - (a.cpu_percent || 0)).slice(0, 5)
         .map(c => ({ name: c.name, meta: `${c.datacenter}/${c.server}`, value: c.cpu_percent || 0 }));
     renderRankList(el.topCpuList, byCpu, '%', 'Нет живых юнитов');
-
-    // Память — по серверам, не по юнитам: у процесса ОС (WORKLOAD_SOURCE=process)
-    // своего cgroup-лимита нет, поэтому memory_percent юнита либо отсутствует,
-    // либо всегда 0 (см. workload_sources.py/ProcessWorkloadSource) — надёжная
-    // цифра по памяти есть только у сервера в целом.
     const liveHosts = (hosts || []).filter(h => !h.stale);
     const byMem = [...liveHosts].sort((a, b) => (b.memory_percent || 0) - (a.memory_percent || 0)).slice(0, 5)
         .map(h => ({ name: h.server, meta: h.datacenter, value: h.memory_percent || 0 }));
@@ -241,7 +230,6 @@ function renderSources(containers) {
     `).join('');
 }
 
-// ===== АЛЕРТЫ =====
 
 function renderAlerts(alerts) {
     alerts = alerts || [];
@@ -264,7 +252,6 @@ function renderAlerts(alerts) {
     `).join('');
 }
 
-// ===== ДЕРЕВО ИНФРАСТРУКТУРЫ =====
 
 function renderTree(containers, hosts) {
     if (!containers || containers.length === 0) {
@@ -385,8 +372,6 @@ function renderEvents(events) {
     `).join('');
 }
 
-// ===== ВЫБОР ЭЛЕМЕНТОВ =====
-
 window.selectServer = function (dc, server) {
     state.selectedDatacenter = dc;
     state.selectedServer = server;
@@ -424,8 +409,6 @@ function showStalePlaceholder(big, small) {
     el.detailTags.innerHTML = '';
     el.detailBody.innerHTML = `<div class="detail-placeholder"><div class="big">${esc(big)}</div><div class="small">${esc(small)}</div></div>`;
 }
-
-// ===== ГРАФИКИ ВЫБРАННОГО ОБЪЕКТА =====
 
 function setHistoryMinutes(minutes) {
     state.historyMinutes = minutes;
@@ -496,8 +479,6 @@ async function loadHostCharts(dc, server, silent = false) {
 
     renderDetailCharts(el.detailBody, 'host', data);
 }
-
-// ===== ИНИЦИАЛИЗАЦИЯ =====
 
 initOverviewCharts();
 loadAllData();

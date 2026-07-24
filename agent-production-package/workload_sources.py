@@ -1,15 +1,5 @@
 """
-Источники рабочих единиц сервера — второй, более высокий уровень адаптера,
-чем metric_sources.py.
-
-metric_sources.py отвечает на вопрос "КАК получить метрики уже известного
-контейнера" (cAdvisor vs docker stats). Этот модуль отвечает на вопрос
-ВЫШЕ: "ЧТО вообще мониторить на этом сервере" — контейнеры Docker или
-обычные процессы ОС, если Docker на сервере нет вовсе.
-
-Это и есть настоящая универсальность из задания: один и тот же agent.py
-работает и на сервере с Docker, и на сервере без него — разница только
-в WORKLOAD_SOURCE в .env, без единой правки кода.
+Источники рабочих единиц сервера
 """
 
 import os
@@ -23,9 +13,7 @@ from metric_sources import build_metric_source_from_env, DockerStatsSource
 
 class WorkloadSource:
     """
-    Базовый интерфейс "что мониторим на сервере". Реализация не обязана
-    поддерживать события — не у каждого источника (например, у процессов ОС)
-    есть встроенный поток событий жизненного цикла вроде docker events.
+    Базовый интерфейс "что мониторим на сервере".
     """
 
     name = "base"
@@ -50,9 +38,7 @@ class WorkloadSource:
 
 class DockerWorkloadSource(WorkloadSource):
     """
-    Рабочие единицы — контейнеры Docker. Ровно та логика, что была в agent.py
-    раньше, просто вынесенная за общий интерфейс WorkloadSource — чтобы
-    agent.py мог одинаково работать и с этим источником, и с ProcessWorkloadSource.
+    Рабочие единицы — контейнеры Docker. 
     """
 
     name = "docker"
@@ -108,10 +94,6 @@ class DockerWorkloadSource(WorkloadSource):
                     info['memory'] = m['memory']
                     info['network'] = m['network']
                     info['metrics_source'] = used_source
-
-                    # Источник может честно отдать CPU/сеть, но не память
-                    # (см. metric_sources.py про cgroup v2) — тогда добираем
-                    # только память отдельным вызовом docker stats().
                     if m.get('memory_unreliable'):
                         try:
                             stats = c.stats(stream=False)
@@ -158,14 +140,7 @@ class DockerWorkloadSource(WorkloadSource):
 
 class ProcessWorkloadSource(WorkloadSource):
     """
-    Рабочие единицы — обычные процессы ОС, без Docker вообще. Для серверов
-    ЦОД, где контейнеризации нет: legacy-приложение просто запущено как
-    systemd-служба. Какие процессы отслеживать, задаётся списком подстрок
-    имени в PROCESS_MATCH (через запятую), например:
-    PROCESS_MATCH=nginx,postgres,my-legacy-app
-
-    События жизненного цикла не поддерживаются — у ОС нет единого потока
-    событий про произвольные процессы, аналогичного docker events.
+    Рабочие единицы — обычные процессы ОС, без Docker.
     """
 
     name = "process"
@@ -180,7 +155,7 @@ class ProcessWorkloadSource(WorkloadSource):
                   "ни один процесс не будет отслеживаться")
 
     def connect(self):
-        pass  # psutil не требует подключения
+        pass 
 
     def _matches(self, proc_name, cmdline):
         haystack = (proc_name + ' ' + ' '.join(cmdline)).lower()
@@ -196,9 +171,6 @@ class ProcessWorkloadSource(WorkloadSource):
                 if not self._matches(info['name'] or '', info['cmdline'] or []):
                     continue
 
-                # Разные PID одного и того же процесса (например, несколько
-                # воркеров) агрегируем под одним читаемым именем — иначе
-                # список "контейнеров" будет меняться на каждый цикл сбора.
                 name = info['name']
                 if name in seen_names:
                     name = f"{name}-{info['pid']}"
@@ -220,12 +192,9 @@ class ProcessWorkloadSource(WorkloadSource):
                     'cpu_percent': round(cpu_percent, 1),
                     'memory': {
                         'usage_mb': round(mem.rss / 1024 / 1024, 1),
-                        'limit_mb': 0,  # у процесса нет cgroup-лимита по умолчанию
+                        'limit_mb': 0, 
                         'percent': 0
                     },
-                    # У процесса ОС нет отдельного сетевого namespace на каждый
-                    # процесс (в отличие от контейнера) — честно отдаём 0,
-                    # а не выдумываем несуществующую метрику.
                     'network': {'rx_mb': 0, 'tx_mb': 0},
                     'metrics_source': 'psutil'
                 })
@@ -259,11 +228,7 @@ def build_workload_source_from_env(datacenter, server):
 
 def validate_env():
     """
-    Строгая проверка всей конфигурации агента перед запуском — то, что
-    вызывается через `monitoring-agent --check-config` на новом сервере
-    до включения systemd-службы. Проверяет оба уровня (WORKLOAD_SOURCE,
-    METRICS_SOURCES) и обязательные поля, без побочных эффектов — не
-    подключается ни к Docker, ни к ядру.
+    Строгая проверка всей конфигурации агента перед запуском
     """
     from metric_sources import validate_metrics_sources_env
 
@@ -288,7 +253,6 @@ def validate_env():
         problems.append("WORKLOAD_SOURCE=process, но PROCESS_MATCH не задан — "
                          "ни один процесс не будет отслеживаться")
     elif workload_name == 'docker':
-        # METRICS_SOURCES относится только к WORKLOAD_SOURCE=docker
         problems.extend(validate_metrics_sources_env())
 
     return problems

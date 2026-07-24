@@ -7,12 +7,6 @@
 что угодно ещё — для агента это должно быть взаимозаменяемым модулем
 за одним и тем же интерфейсом.
 
-Все источники соблюдают контракт:
-  - collect(docker_client) -> dict[container_name, RawMetrics] | None
-  - RawMetrics: {'cpu_percent': float, 'memory': dict, 'network': dict}
-  - None означает "источник недоступен сейчас" — тогда агент откатывается
-    на следующий источник в цепочке (см. FallbackMetricSource).
-
 Чтобы добавить новый источник (например, под другой container runtime):
   1. Отнаследоваться от MetricSource и реализовать collect().
   2. Зарегистрировать имя в metric_source_from_env().
@@ -133,17 +127,8 @@ class CadvisorSource(MetricSource):
         result = {}
         now = time.time()
         for name, r in raw.items():
-            # В некоторых окружениях (вложенный dind поверх WSL2/Windows,
-            # где делегирование cgroup v2 контроллеров неполное) cAdvisor
-            # физически не может прочитать память контейнера и всегда
-            # отдаёт по ней 0 — при этом CPU и сеть у него читаются честно
-            # через отдельные, не завязанные на memory-контроллер, файлы.
-            # Раньше здесь браковался результат целиком из-за нулевой
-            # памяти — правильнее взять то, что реально работает, и
-            # оставить недостающее (память) для докрутки через docker
-            # stats() в get_all_containers().
             if r['cpu_seconds'] <= 0 and r['rx_bytes'] <= 0 and r['tx_bytes'] <= 0:
-                continue  # от cAdvisor вообще ничего полезного не пришло
+                continue 
             result[name] = self._compute(name, r, now)
 
         return result if result else None
@@ -166,9 +151,6 @@ class CadvisorSource(MetricSource):
 
         try:
             for family in text_string_to_metric_families(resp.text):
-                # Фильтруем по sample.name, а не family.name — parser обрезает
-                # суффикс "_total" у counter-метрик в family.name, а cAdvisor
-                # его не использует так, как ожидает prometheus_client.
                 for sample in family.samples:
                     if sample.name not in self._WANTED:
                         continue
@@ -203,7 +185,7 @@ class CadvisorSource(MetricSource):
         self._prev_cpu[name] = (now, raw['cpu_seconds'])
 
         memory = {'usage_mb': round(raw['mem_bytes'] / 1024 / 1024, 1), 'limit_mb': 0.0, 'percent': 0.0}
-        if 0 < raw['mem_limit'] < 1e15:  # "безлимитный" контейнер отдаёт ~2^63 — процент не считаем
+        if 0 < raw['mem_limit'] < 1e15: 
             memory['limit_mb'] = round(raw['mem_limit'] / 1024 / 1024, 1)
             memory['percent'] = round(raw['mem_bytes'] / raw['mem_limit'] * 100, 1)
 
@@ -213,8 +195,6 @@ class CadvisorSource(MetricSource):
         }
 
         result = {'cpu_percent': cpu_percent, 'memory': memory, 'network': network}
-        # Сигнал агенту: память отсюда не читается (cgroup v2 не даёт доступа
-        # в этом окружении) — пусть добирает её через docker stats().
         if raw['mem_bytes'] <= 0:
             result['memory_unreliable'] = True
         return result

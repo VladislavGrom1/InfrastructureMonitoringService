@@ -1,9 +1,5 @@
 """
-Хранилище метрик ядра — SQLite вместо файла на каждое сообщение.
-
-Специально без parser.py/alerter.py — тех же принципов, что
-и в app.py: сначала убедиться, что данные долетают и сохраняются
-надёжно, обработку и алерты подключим отдельным шагом.
+Хранилище метрик ядра
 """
 
 import sqlite3
@@ -14,29 +10,17 @@ from pathlib import Path
 
 DB_PATH = Path("/app/data/monitoring.db")
 
-# Сколько дней хранить подробную историю метрик. Дальше строки удаляются —
-# иначе таблица metrics будет расти бесконечно, это именно тот случай,
-# который заменил собой "бесконечные JSON-файлы".
+# Сколько дней хранить подробную историю метрик
 RETENTION_DAYS = int(os.getenv("RETENTION_DAYS", 7))
 
-# Не чистим на каждой вставке (дорого) — раз в час достаточно.
 _CLEANUP_INTERVAL_SEC = 3600
 _last_cleanup = 0.0
 
-# Через сколько секунд без НОВЫХ данных считаем хост/контейнер "протухшим".
-# Это и есть недостающий кусок: раньше ядро хранило только последнее
-# известное состояние и никогда не спрашивало "а оно вообще ещё актуально?" —
-# если агент перестаёт слать данные (demon упал, сеть легла, весь сервер
-# выключен), старая строка в БД так и оставалась "текущей" навсегда.
-# По умолчанию — 3x стандартный INTERVAL агента (10с), с запасом на
-# пропуск одного цикла из-за сетевого джиттера, не более.
+# Через сколько секунд без НОВЫХ данных считаем хост/контейнер упавшим.
 STALE_AFTER_SEC = int(os.getenv("STALE_AFTER_SEC", 30))
 
 
 def _is_stale(timestamp_iso: str, now: datetime = None) -> bool:
-    """Есть ли смысл ещё доверять этой метрике как описанию "сейчас".
-    Отсутствующий или некорректный timestamp тоже считаем протухшим —
-    лучше показать "нет данных", чем молча доверять непонятно чему."""
     if not timestamp_iso:
         return True
     now = now or datetime.utcnow()
@@ -55,9 +39,6 @@ def get_conn():
 
 
 def _add_column_if_missing(conn, table, column, coltype):
-    """SQLite не умеет 'ALTER TABLE ADD COLUMN IF NOT EXISTS' переносимо —
-    просто ловим ошибку, если колонка уже есть. Так расширение схемы не
-    требует удаления существующей БД у тех, кто уже запускал стенд раньше."""
     try:
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {coltype}")
     except sqlite3.OperationalError:
@@ -65,16 +46,6 @@ def _add_column_if_missing(conn, table, column, coltype):
 
 
 def _migrate_legacy_names(conn):
-    """
-    Первая версия ядра мониторила только Docker и называла таблицы
-    'containers'/'metrics' с колонкой 'container_key'. С тех пор агент
-    научился мониторить и обычные процессы ОС (WORKLOAD_SOURCE=process) —
-    но имя таблицы всё ещё обещало, что строка = Docker-контейнер, хотя
-    это может быть и процесс на сервере без Docker вообще. Переименовываем
-    в нейтральное 'units'/'unit_metrics'/'unit_key' один раз, без потери
-    уже накопленных данных — при повторном запуске это просто no-op,
-    т.к. таблицы с новыми именами уже существуют.
-    """
     existing_tables = {row[0] for row in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table'"
     )}
@@ -166,10 +137,6 @@ def init_db():
         )
     ''')
 
-    # Поля, которые агент уже собирает (image — для Docker это тег образа,
-    # для процессов ОС просто литерал 'process'; источник метрик; exit_code
-    # живой/мёртвой единицы), но которые раньше терялись — добавляем без
-    # потери существующих данных.
     _add_column_if_missing(conn, 'units', 'image', 'TEXT')
     _add_column_if_missing(conn, 'unit_metrics', 'metrics_source', 'TEXT')
     _add_column_if_missing(conn, 'unit_metrics', 'exit_code', 'INTEGER')
@@ -179,9 +146,7 @@ def init_db():
 
 
 def cleanup_old_metrics(retention_days: int = None):
-    """Удаляет метрики и события старше retention_days. Строки в containers
-    не трогаем — это просто справочник последних известных контейнеров,
-    он маленький."""
+    """Удаляет метрики и события старше retention_days."""
     retention_days = retention_days or RETENTION_DAYS
     cutoff = (datetime.utcnow() - timedelta(days=retention_days)).isoformat()
 
@@ -202,8 +167,7 @@ def cleanup_old_metrics(retention_days: int = None):
 
 
 def maybe_cleanup():
-    """Вызывается на каждый /ingest, но реально чистит не чаще раза в час —
-    сама проверка дешёвая, DELETE запускать на каждый запрос незачем."""
+    """Вызывается на каждый /ingest"""
     global _last_cleanup
     now = time.time()
     if now - _last_cleanup >= _CLEANUP_INTERVAL_SEC:
@@ -220,10 +184,6 @@ def save_snapshot(payload: dict):
     conn = get_conn()
     cur = conn.cursor()
 
-    # payload['containers'] — имя ключа в JSON от агента (agent.py всегда
-    # называет так список рабочих единиц, даже при WORKLOAD_SOURCE=process);
-    # это внешний контракт агент -> ядро, его не трогаем. Внутри ядра же
-    # это универсальная "единица" — контейнер или процесс — отсюда units.
     for c in payload.get('containers', []):
         key = f"{dc}:{server}:{c['name']}"
         mem = c.get('memory') or {}
@@ -306,26 +266,17 @@ def get_recent_events(limit: int = 50):
     return [dict(r) for r in rows]
 
 
-# Пороги вынесены отдельно, а не зашиты в запрос — проще менять и тестировать
 ALERT_THRESHOLDS = {
     'cpu_critical': 90,
     'cpu_warning': 70,
     'memory_critical': 90,
     'memory_warning': 70,
-    # Для диска порог ниже — место на диске кончается медленно, но фатально,
-    # и в отличие от CPU/памяти его нельзя "просто подождать, само упадёт"
     'disk_critical': 90,
     'disk_warning': 75,
 }
 
 
 def get_active_alerts():
-    """
-    Алерты — это не события из /events (те просто лог того, что произошло),
-    а СОСТОЯНИЕ прямо сейчас: последняя метрика каждого контейнера,
-    прогнанная через пороги. Пересчитывается на каждый запрос, ничего
-    не хранится отдельно — источник истины один: последняя строка metrics.
-    """
     alerts = []
     for c in get_latest_units():
         name, dc, server = c['name'], c['datacenter'], c['server']
@@ -336,7 +287,7 @@ def get_active_alerts():
                 'message': f'Нет свежих данных от {name} — сервер или агент недоступен',
                 'metric': 'stale', 'timestamp': c['timestamp']
             })
-            continue  # старые cpu/mem числа сейчас не описывают реальность — не проверяем их
+            continue
 
         if not c['is_alive']:
             alerts.append({
@@ -344,7 +295,7 @@ def get_active_alerts():
                 'message': f'Контейнер {name} недоступен', 'metric': 'is_alive', 'value': 0,
                 'timestamp': c['timestamp']
             })
-            continue  # для мёртвого контейнера CPU/RAM смотреть бессмысленно
+            continue
 
         cpu = c['cpu_percent'] or 0
         if cpu > ALERT_THRESHOLDS['cpu_critical']:
@@ -366,8 +317,6 @@ def get_active_alerts():
                             'message': f'Повышенное использование памяти на {name}', 'metric': 'memory_percent',
                             'value': mem, 'timestamp': c['timestamp']})
 
-    # Те же пороги, но для самого сервера, а не контейнеров на нём —
-    # именно здесь чаще всего рождаются реальные инциденты (место на диске).
     for h in get_latest_hosts():
         dc, server = h['datacenter'], h['server']
 
@@ -377,7 +326,7 @@ def get_active_alerts():
                 'message': f'Нет свежих данных с сервера {server} — сервер недоступен',
                 'metric': 'host_stale', 'timestamp': h['timestamp']
             })
-            continue  # старые cpu/mem/disk хоста тоже не проверяем, пока нет свежего замера
+            continue
 
         checks = [
             ('cpu_percent', h['cpu_percent'], 'CPU', 'host_cpu_percent'),
@@ -386,7 +335,7 @@ def get_active_alerts():
         ]
         for field, value, label, metric_key in checks:
             value = value or 0
-            threshold_key = field.split('_')[0]  # cpu_percent -> cpu, memory_percent -> memory, ...
+            threshold_key = field.split('_')[0]
             if value > ALERT_THRESHOLDS[f'{threshold_key}_critical']:
                 alerts.append({'level': 'CRITICAL', 'container': 'host', 'datacenter': dc, 'server': server,
                                 'message': f'Критически мало {label} на сервере {server}' if field == 'disk_percent'
@@ -398,7 +347,6 @@ def get_active_alerts():
                                            else f'Повышенная нагрузка {label} на сервере {server}',
                                 'metric': metric_key, 'value': value, 'timestamp': h['timestamp']})
 
-    # CRITICAL важнее WARNING, внутри уровня — новые сверху
     order = {'CRITICAL': 0, 'WARNING': 1}
     alerts.sort(key=lambda a: (order.get(a['level'], 9), a['timestamp']), reverse=False)
     return alerts
@@ -419,10 +367,6 @@ def get_latest_units():
         ORDER BY u.datacenter, u.server, u.name
     ''').fetchall()
     conn.close()
-
-    # "stale" — отдельный, независимый от is_alive признак: is_alive
-    # описывает, что сообщил агент В МОМЕНТ последней отправки, а stale —
-    # можно ли этому моменту вообще доверять прямо сейчас.
     now = datetime.utcnow()
     result = []
     for r in rows:
@@ -458,11 +402,7 @@ def get_latest_hosts():
 
 
 def get_host_history(datacenter: str, server: str, minutes: int = 30):
-    """История метрик одного сервера — для графиков CPU/памяти/диска хоста.
-    minutes <= 0 означает "за всё время" — без нижней границы по timestamp,
-    отдаём всё, что есть в unit_metrics для этого ключа (для очень длинной
-    истории это может быть много строк, но данные всё же ограничены
-    RETENTION_DAYS — сама история не бесконечна)."""
+    """История метрик одного сервера — для графиков CPU/памяти/диска хоста."""
     key = f"{datacenter}:{server}"
 
     conn = get_conn()
@@ -486,9 +426,7 @@ def get_host_history(datacenter: str, server: str, minutes: int = 30):
 
 
 def get_history(datacenter: str, server: str, name: str, minutes: int = 30):
-    """История метрик одной единицы (контейнера или процесса).
-    minutes <= 0 означает "за всё время" — без нижней границы по timestamp
-    (ограничено только тем, что ещё не удалено retention-чисткой)."""
+    """История метрик одной единицы (контейнера или процесса)"""
     key = f"{datacenter}:{server}:{name}"
 
     conn = get_conn()

@@ -8,8 +8,7 @@ services:
       POSTGRES_PASSWORD: monitoring123
       POSTGRES_DB: appdb
 
-  # Генератор переменной CPU/диск-нагрузки — см. комментарий в
-  # moscow-server-1/workload-compose.yml.
+  # Генератор переменной CPU/диск-нагрузки
   load-gen:
     image: alpine:latest
     restart: unless-stopped

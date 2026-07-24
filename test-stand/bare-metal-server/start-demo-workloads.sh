@@ -1,12 +1,4 @@
 #!/bin/sh
-# Демо-нагрузка ЭТОГО "сервера" — то, что monitoring-agent (systemd-служба,
-# см. monitoring-agent.service) реально обнаружит и начнёт мониторить через
-# локальный Docker Engine этого же контейнера. Запускается как
-# demo-workloads.service после старта docker.service.
-#
-# Логика (web + traffic-gen + load-gen) содержательно повторяет
-# ../servers/moscow-server-1/workload-compose.yml — тот же принцип,
-# просто через `docker run`, а не docker compose (см. Dockerfile).
 set -e
 
 docker run -d --name web1 --restart unless-stopped nginx:alpine
@@ -20,8 +12,6 @@ docker run -d --name traffic-gen --restart unless-stopped alpine:latest sh -c "
     sleep 1;
   done"
 
-# CPU "плывёт" синусоидой 10-90%, диск получает пилообразные всплески —
-# без этого графики CPU/диска на дашборде почти плоские.
 docker run -d --name load-gen --restart unless-stopped alpine:latest sh -c "
   apk add --no-cache stress-ng bc >/dev/null 2>&1;
   i=0;

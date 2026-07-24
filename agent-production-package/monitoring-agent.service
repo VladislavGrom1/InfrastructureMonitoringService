@@ -12,9 +12,6 @@ EnvironmentFile=/etc/monitoring-agent/agent.env
 ExecStart=/usr/local/bin/monitoring-agent
 Restart=always
 RestartSec=5
-
-# Не обязательно, но полезно: агент почти ничего не делает, кроме сети и
-# чтения Docker API — можно смело ограничить лишние права.
 NoNewPrivileges=true
 
 [Install]

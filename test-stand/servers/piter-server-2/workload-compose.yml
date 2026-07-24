@@ -5,16 +5,12 @@ services:
     restart: unless-stopped
     command: sh -c "while true; do echo 'Worker-1 running'; sleep 30; done"
 
-  # Специально без restart-политики — этот контейнер должен оставаться
-  # мёртвым для демонстрации алерта "контейнер недоступен", а не
-  # бесконечно перезапускаться по кругу.
   dead-worker2:
     image: alpine:latest
     hostname: worker2.piter.local
     command: sh -c "echo 'Worker-2 starting...'; exit 1"
 
-  # Генератор переменной CPU/диск-нагрузки — см. комментарий в
-  # moscow-server-1/workload-compose.yml.
+  # Генератор переменной CPU/диск-нагрузки
   load-gen:
     image: alpine:latest
     restart: unless-stopped

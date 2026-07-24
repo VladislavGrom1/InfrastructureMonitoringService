@@ -10,17 +10,12 @@ services:
     restart: unless-stopped
 
   # Генератор трафика — без него web1/web2 простаивают и rx/tx около нуля.
-  # Существует только для демонстрации, что счётчики трафика реально живые.
   traffic-gen:
     image: alpine:latest
     restart: unless-stopped
     command: sh -c "apk add --no-cache curl >/dev/null 2>&1; while true; do curl -s http://web1 >/dev/null; curl -s http://web2 >/dev/null; sleep 1; done"
 
-  # Генератор переменной CPU/диск-нагрузки — без него графики CPU и диска
-  # почти плоские. CPU "плывёт" синусоидой 10-90%, диск получает пилообразные
-  # всплески (пишем файл -> держим несколько секунд -> удаляем), подогнанные
-  # под типичный интервал опроса агента (~10с), чтобы всплеск точно попал
-  # в метрики, а не проскочил между двумя циклами сбора.
+  # Генератор переменной CPU/диск-нагрузки
   load-gen:
     image: alpine:latest
     restart: unless-stopped
@@ -40,10 +35,6 @@ services:
         i=$((i+1));
       done"
 
-  # cAdvisor читает cgroups ЭТОГО демона напрямую — поэтому стоит внутри
-  # dind, а не снаружи. Порт публикуется на самом dind, агент достаёт до
-  # него по адресу moscow-srv1-dind:8080 (тот же network namespace,
-  # что и для DOCKER_HOST).
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
     restart: unless-stopped

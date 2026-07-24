@@ -51,8 +51,6 @@ function lineDataset(label, color) {
     };
 }
 
-// ===== СВОДНЫЕ ГРАФИКИ ФЛОТА (новые дашборды) =====
-
 let statusDonut = null;
 let dcLoadChart = null;
 
@@ -115,8 +113,6 @@ export function updateDcLoadChart(rows) {
     dcLoadChart.update();
 }
 
-// ===== ДЕТАЛЬНЫЕ ГРАФИКИ ВЫБРАННОГО СЕРВЕРА / КОНТЕЙНЕРА =====
-
 let detailCharts = {};
 
 const FIELD_STYLE = {
@@ -126,13 +122,7 @@ const FIELD_STYLE = {
     net:  { title: 'Сеть',   color: null, suffix: 'MB' },
 };
 
-/**
- * Подписи оси X. Пока диапазон укладывается в одни сутки — просто ЧЧ:ММ:СС,
- * этого достаточно и не занимает место. Как только в выборке (например,
- * "за всё время") появляются точки из разных дней — одного времени суток
- * недостаточно: 09:00 вчера и 09:00 сегодня выглядели бы как одна и та же
- * подпись. В этом случае переключаемся на "ММ-ДД ЧЧ:ММ".
- */
+
 function formatTimeLabels(rows) {
     if (rows.length === 0) return [];
     const firstDate = (rows[0].timestamp || '').substring(0, 10);
@@ -145,11 +135,6 @@ function formatTimeLabels(rows) {
     });
 }
 
-/**
- * Перестраивает содержимое #detail-body: создаёт карточки графиков
- * под конкретный набор полей (у хоста их 4, у контейнера — 3, т.к.
- * диска на уровне контейнера нет) и рисует историю.
- */
 export function renderDetailCharts(container, kind, rows) {
     Object.values(detailCharts).forEach(c => c.destroy());
     detailCharts = {};

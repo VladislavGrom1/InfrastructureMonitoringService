@@ -2,7 +2,6 @@
 # Собирает Linux-бинарник агента и вытаскивает его в agent/packaging/dist/.
 # Запускать из папки agent/packaging/:
 #   sh build.sh
-# На Windows — из Git Bash/WSL, или замените на build.ps1 при необходимости.
 
 set -e
 

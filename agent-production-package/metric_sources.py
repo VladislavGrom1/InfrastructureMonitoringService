@@ -1,18 +1,6 @@
 """
 Источники метрик контейнеров — реализация паттерна "адаптер".
 
-Задание требует "простой настройки источников данных" — это означает,
-что агент не должен быть жёстко привязан к одному конкретному способу
-получения метрик. Docker API, cAdvisor, будущий containerd-клиент или
-что угодно ещё — для агента это должно быть взаимозаменяемым модулем
-за одним и тем же интерфейсом.
-
-Все источники соблюдают контракт:
-  - collect(docker_client) -> dict[container_name, RawMetrics] | None
-  - RawMetrics: {'cpu_percent': float, 'memory': dict, 'network': dict}
-  - None означает "источник недоступен сейчас" — тогда агент откатывается
-    на следующий источник в цепочке (см. FallbackMetricSource).
-
 Чтобы добавить новый источник (например, под другой container runtime):
   1. Отнаследоваться от MetricSource и реализовать collect().
   2. Зарегистрировать имя в metric_source_from_env().
@@ -43,9 +31,6 @@ class MetricSource:
 class DockerStatsSource(MetricSource):
     """
     Базовый источник — всегда доступен, если доступен сам Docker API.
-    Дёргает docker stats() отдельно на каждый контейнер: медленнее, чем
-    cAdvisor одним запросом, зато не требует ничего сверх Docker Engine.
-    Годится как источник по умолчанию и как последний узел отката в цепочке.
     """
 
     name = "docker-stats"
@@ -123,7 +108,7 @@ class CadvisorSource(MetricSource):
 
     def __init__(self, url):
         self.url = url
-        self._prev_cpu = {}  # cAdvisor отдаёт накопленные секунды, не готовый процент
+        self._prev_cpu = {}
 
     def collect(self, docker_client):
         raw = self._fetch_raw()
@@ -133,15 +118,6 @@ class CadvisorSource(MetricSource):
         result = {}
         now = time.time()
         for name, r in raw.items():
-            # В некоторых окружениях (вложенный dind поверх WSL2/Windows,
-            # где делегирование cgroup v2 контроллеров неполное) cAdvisor
-            # физически не может прочитать память контейнера и всегда
-            # отдаёт по ней 0 — при этом CPU и сеть у него читаются честно
-            # через отдельные, не завязанные на memory-контроллер, файлы.
-            # Раньше здесь браковался результат целиком из-за нулевой
-            # памяти — правильнее взять то, что реально работает, и
-            # оставить недостающее (память) для докрутки через docker
-            # stats() в get_all_containers().
             if r['cpu_seconds'] <= 0 and r['rx_bytes'] <= 0 and r['tx_bytes'] <= 0:
                 continue  # от cAdvisor вообще ничего полезного не пришло
             result[name] = self._compute(name, r, now)
@@ -166,9 +142,6 @@ class CadvisorSource(MetricSource):
 
         try:
             for family in text_string_to_metric_families(resp.text):
-                # Фильтруем по sample.name, а не family.name — parser обрезает
-                # суффикс "_total" у counter-метрик в family.name, а cAdvisor
-                # его не использует так, как ожидает prometheus_client.
                 for sample in family.samples:
                     if sample.name not in self._WANTED:
                         continue
@@ -213,8 +186,6 @@ class CadvisorSource(MetricSource):
         }
 
         result = {'cpu_percent': cpu_percent, 'memory': memory, 'network': network}
-        # Сигнал агенту: память отсюда не читается (cgroup v2 не даёт доступа
-        # в этом окружении) — пусть добирает её через docker stats().
         if raw['mem_bytes'] <= 0:
             result['memory_unreliable'] = True
         return result
@@ -262,14 +233,7 @@ METRIC_SOURCE_REGISTRY = {
 
 def build_metric_source(names: list, cadvisor_url: str = None):
     """
-    Строит цепочку источников метрик по явному, упорядоченному списку имён —
-    это и есть "простая настройка источников данных" из задания: пользователь
-    сам решает, что и в каком порядке пробовать, через переменную окружения
-    METRICS_SOURCES, без единой правки кода.
-
-    Пример: METRICS_SOURCES=cadvisor,docker-stats — сначала cAdvisor, при
-    сбое откат на docker stats(). METRICS_SOURCES=docker-stats — только
-    штатный Docker API, cAdvisor вообще не используется.
+    Строит цепочку источников метрик по явному, упорядоченному списку имён
     """
     sources = []
     for name in names:
@@ -306,11 +270,7 @@ def build_metric_source_from_env():
 def validate_metrics_sources_env():
     """
     Строгая проверка METRICS_SOURCES без побочных эффектов — не создаёт
-    никаких реальных источников, только сверяет имена с реестром. Нужна
-    для режима `agent.py --check-config`: на реальном сервере, запущенном
-    через systemd, опечатка в .env иначе тихо откатится на значение по
-    умолчанию с предупреждением, легко теряющимся в journalctl.
-
+    никаких реальных источников, только сверяет имена с реестром. 
     Возвращает список строк-проблем; пустой список = конфигурация корректна.
     """
     import os

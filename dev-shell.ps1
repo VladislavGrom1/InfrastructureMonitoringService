@@ -1,12 +1,7 @@
-# Открывает Linux-оболочку (sh) с Docker CLI внутри, говорящую с ТЕМ ЖЕ
-# движком Docker Desktop, что и обычный `docker` из PowerShell — через
-# Docker-outside-of-Docker (не dind: контейнер не поднимает свой демон,
-# а просто монтирует хостовый docker.sock).
+# Открывает Linux-оболочку (sh) с Docker CLI внутри
 #
 # Нужен, чтобы запускать существующие .sh-скрипты (agent/packaging/build.sh,
-# test-stand/bare-metal-server/build.sh) КАК ЕСТЬ, без перевода команд в
-# PowerShell — Windows не имеет sh/bash из коробки, а этот контейнер даёт
-# такую оболочку без установки WSL или Git Bash.
+# test-stand/bare-metal-server/build.sh)
 #
 # Запуск:  .\dev-shell.ps1
 # Внутри:  cd agent/packaging && sh build.sh

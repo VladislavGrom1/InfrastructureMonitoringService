@@ -9,12 +9,6 @@ from datetime import datetime
 
 from workload_sources import build_workload_source_from_env
 
-# Под systemd (и в PyInstaller-бинарнике в частности) stdout/stderr по
-# умолчанию полностью буферизуются, если не подключены к tty — строки
-# оседают в буфере и не долетают до `journalctl -f` в реальном времени,
-# а при жёстком SIGTERM (systemctl stop/restart) буфер вообще может не
-# успеть сброситься и последние строки лога потеряются. Принудительно
-# включаем построчную буферизацию сразу при старте.
 sys.stdout.reconfigure(line_buffering=True)
 sys.stderr.reconfigure(line_buffering=True)
 

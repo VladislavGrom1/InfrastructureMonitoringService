@@ -1,9 +1,6 @@
-/* =========================================================================
-   Infrastructure Monitoring — design tokens
-   ========================================================================= */
+
 
 :root {
-    /* Surfaces */
     --bg: #0a0c11;
     --bg-raised: #0f131a;
     --surface: #141924;
@@ -12,12 +9,10 @@
     --border: #232a3b;
     --border-strong: #313a52;
 
-    /* Text */
     --text: #e7e9f2;
     --text-dim: #8a92a8;
     --text-faint: #545c72;
 
-    /* Accents */
     --accent: #5b7fff;
     --accent-dim: rgba(91, 127, 255, 0.14);
     --teal: #32d2c4;
@@ -25,7 +20,6 @@
     --violet: #a78bfa;
     --violet-dim: rgba(167, 139, 250, 0.14);
 
-    /* Status */
     --success: #35d07f;
     --success-dim: rgba(53, 208, 127, 0.14);
     --warning: #f0a84e;
@@ -35,11 +29,9 @@
     --stale: #6b7386;
     --stale-dim: rgba(107, 115, 134, 0.14);
 
-    /* Type */
     --font-ui: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-mono: "IBM Plex Mono", "SF Mono", Consolas, monospace;
 
-    /* Shape */
     --radius-sm: 6px;
     --radius: 10px;
     --radius-lg: 14px;
@@ -81,10 +73,6 @@ button {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
-
-/* =========================================================================
-   Header — status strip
-   ========================================================================= */
 
 .topbar {
     display: flex;
@@ -160,9 +148,6 @@ h1 {
     .live-dot { animation: none; }
 }
 
-/* =========================================================================
-   KPI strip
-   ========================================================================= */
 
 .kpi-strip {
     display: grid;
@@ -210,10 +195,6 @@ h1 {
 .kpi.tone-stale .kpi-value { color: var(--stale); }
 .kpi.tone-accent .kpi-value { color: var(--accent); }
 
-/* =========================================================================
-   Section / panel shell
-   ========================================================================= */
-
 .panel {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -260,9 +241,6 @@ h1 {
     color: var(--text-faint);
 }
 
-/* =========================================================================
-   Overview dashboards grid (new)
-   ========================================================================= */
 
 .overview-grid {
     display: grid;
@@ -339,7 +317,7 @@ h1 {
     display: inline-block;
 }
 
-/* Ranked lists (top consumers) */
+
 .rank-list {
     display: flex;
     flex-direction: column;
@@ -405,7 +383,6 @@ h1 {
     white-space: nowrap;
 }
 
-/* Disk usage readout list */
 .gauge-list {
     display: flex;
     flex-direction: column;
@@ -463,10 +440,6 @@ h1 {
     padding: 0 4px;
     text-transform: uppercase;
 }
-
-/* =========================================================================
-   Alerts
-   ========================================================================= */
 
 .alerts-list, .events-list {
     display: flex;
@@ -553,10 +526,6 @@ h1 {
 }
 
 .empty-state.ok { color: var(--success); }
-
-/* =========================================================================
-   Main grid: infrastructure rail + detail
-   ========================================================================= */
 
 .main-grid {
     display: grid;
@@ -757,10 +726,6 @@ h1 {
     flex-shrink: 0;
 }
 
-/* =========================================================================
-   Detail panel — selected server / container
-   ========================================================================= */
-
 .detail-panel {
     min-height: 200px;
 }
@@ -903,10 +868,6 @@ h1 {
 .detail-placeholder .small {
     font-size: 11.5px;
 }
-
-/* =========================================================================
-   Footer strip
-   ========================================================================= */
 
 .footer-note {
     text-align: center;

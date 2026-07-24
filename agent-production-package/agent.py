@@ -9,12 +9,6 @@ from datetime import datetime
 
 from workload_sources import build_workload_source_from_env
 
-# Под systemd (и в PyInstaller-бинарнике в частности) stdout/stderr по
-# умолчанию полностью буферизуются, если не подключены к tty — строки
-# оседают в буфере и не долетают до `journalctl -f` в реальном времени,
-# а при жёстком SIGTERM (systemctl stop/restart) буфер вообще может не
-# успеть сброситься и последние строки лога потеряются. Принудительно
-# включаем построчную буферизацию сразу при старте.
 sys.stdout.reconfigure(line_buffering=True)
 sys.stderr.reconfigure(line_buffering=True)
 
@@ -36,11 +30,7 @@ def check_config():
     """
     Тонкая обёртка вокруг workload_sources.validate_env() — вызывается через
     `monitoring-agent --check-config` на новом сервере перед включением
-    systemd-службы. Вся фактическая проверка (WORKLOAD_SOURCE, METRICS_SOURCES,
-    обязательные поля) живёт в workload_sources.py/metric_sources.py, рядом
-    с реестрами, которые она проверяет — agent.py как оркестратор не должен
-    знать про конкретные реестры источников напрямую, тот же принцип, что и
-    во всём остальном коде агента.
+    systemd-службы.
     """
     from workload_sources import validate_env
 
@@ -63,17 +53,13 @@ class MonitoringAgent:
         self.events_url = os.getenv('EVENTS_URL', 'http://monitoring-core:5000/events')
         self.interval = int(os.getenv('INTERVAL', 10))
 
-        # Единственная точка, где агент вообще узнаёт, ЧТО мониторит на этом
-        # сервере — Docker-контейнеры или процессы ОС (WORKLOAD_SOURCE в .env).
-        # Дальше он работает только через общий интерфейс WorkloadSource.
         self.workload = build_workload_source_from_env(self.datacenter, self.server)
         self.workload.connect()
 
     def collect_host_metrics(self):
         """
         Метрики самого сервера (не рабочих единиц на нём) — всегда через
-        psutil, независимо от WORKLOAD_SOURCE. Это метрики хоста как такового,
-        Docker/процессы тут вообще ни при чём.
+        psutil, независимо от WORKLOAD_SOURCE.
         """
         try:
             cpu_percent = psutil.cpu_percent(interval=0.5)
@@ -122,8 +108,8 @@ class MonitoringAgent:
 
     def watch_events(self):
         """Фоновый поток событий — только если WORKLOAD_SOURCE это поддерживает
-        (сейчас: docker). Для источников без событий (process) просто не
-        запускается — это не сбой, а честное ограничение источника."""
+        (сейчас: docker).
+        """
         def on_event(event):
             payload = {
                 'agent': self.agent_name,
